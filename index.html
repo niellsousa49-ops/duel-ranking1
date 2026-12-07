@@ -265,7 +265,7 @@ main{max-width:1240px;padding:20px 22px 48px}
 .global-search-wrap{max-width:520px;flex:1}
 .global-search-wrap input{background:#0d121a;border-color:#29313d;min-height:39px}
 .quickbar>button{font-size:11px;padding:7px 10px;background:#151b24;border-color:#303946}
-.quickbar>button:nth-of-type(1),.quickbar>button:nth-of-type(2),.quickbar>button:nth-of-type(3){display:none}
+.quickbar>button:nth-of-type(1),.quickbar>button:nth-of-type(2),.quickbar>button:nth-of-type(3),.quickbar>button:nth-of-type(4){display:none}
 .quickbar>button:last-child{margin-left:auto}
 .grid{gap:12px}
 .panel{padding:17px;min-width:0;border-color:#29313d}
@@ -394,6 +394,41 @@ input::placeholder,textarea::placeholder{color:#788494}
  .top-actions button{font-size:10px;padding:7px 8px}
 }
 
+/* ===== PACOTE APP — Início, navegação inferior e header mobile ===== */
+.mobile-only{display:none}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.home-card{display:flex;flex-direction:column}
+.home-card h2{margin-bottom:10px}
+.home-card .btn{margin-top:auto}
+.home-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.home-actions button{flex:1;min-width:140px}
+.bottomnav{display:none}
+.sheet-back{display:none}
+@media(max-width:800px){.home-grid{grid-template-columns:1fr}}
+@media(max-width:768px){
+ .tabs{display:none}
+ .mobile-only{display:inline-flex}
+ .top-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+ .top-actions #seasonSelector{display:none}
+ main{padding-bottom:96px}
+ .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;align-items:flex-end;justify-content:space-around;background:rgba(9,12,17,.97);border-top:1px solid #3a3325;backdrop-filter:blur(14px);padding:6px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px rgba(0,0,0,.4)}
+ .bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:0;color:#9aa4b2;font-size:10px;font-weight:700;padding:6px 2px;box-shadow:none}
+ .bottomnav button:hover{transform:none;border-color:transparent}
+ .bottomnav button.active{color:#f1d18b}
+ .bottomnav .bn-icon{font-size:20px;line-height:1}
+ .bottomnav .bn-fab{flex:0 0 56px;height:56px;margin:0 6px;border-radius:50%;background:linear-gradient(135deg,#92703a,#725326);border:1px solid #b38d4d;color:#fff;align-items:center;justify-content:center;transform:translateY(-14px);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+ .bottomnav .bn-fab:hover{transform:translateY(-14px);border-color:#fde047}
+ .bottomnav .bn-fab-icon{font-size:26px;line-height:1;font-weight:900}
+ .sheet-back{display:flex;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center}
+ .sheet-back.hidden{display:none}
+ .sheet{width:100%;max-width:560px;max-height:82vh;overflow:auto;background:#111720;border:1px solid #2b3542;border-bottom:0;border-radius:16px 16px 0 0;padding:10px 14px calc(18px + env(safe-area-inset-bottom))}
+ .sheet-handle{width:40px;height:4px;border-radius:99px;background:#3a4655;margin:2px auto 10px}
+ .sheet-title{font-size:15px;font-weight:800;color:#e5c579;margin:0 0 8px}
+ .sheet-label{display:block;font-size:11px;color:#c5cbd4;font-weight:750;margin:10px 0 5px}
+ .sheet button{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:10px;margin:0 0 6px;padding:12px;font-size:14px}
+ .sheet .sheet-close{justify-content:center;color:var(--muted)}
+}
+
 </style>
 </head>
 <body>
@@ -402,6 +437,9 @@ input::placeholder,textarea::placeholder{color:#788494}
  <div class="top-actions">
   <select id="seasonSelector" style="max-width:160px;padding:6px;font-size:12px;" onchange="changeSeason(this.value)"></select>
   <span id="userLabel" class="muted hide-mobile">Visitante</span>
+  <button id="installBtn" class="install-app-btn mobile-only hidden" onclick="installApp()" title="Instalar o app">⬇️ Instalar</button>
+  <button id="bellBtn" class="mobile-only" onclick="setTab('atividade')" title="Central de notificações" aria-label="Central de notificações">🔔</button>
+  <button id="moreBtn" class="mobile-only" onclick="toggleMoreSheet()" title="Mais opções" aria-label="Mais opções">☰</button>
   <button id="loginBtn" class="primary">Entrar / Cadastrar</button>
   <button id="logoutBtn" class="hidden">Sair</button>
  </div>
@@ -424,7 +462,8 @@ input::placeholder,textarea::placeholder{color:#788494}
  </section>
  <div id="globalMsg"></div>
  <nav class="tabs">
-  <button class="tab active" data-tab="ranking">🏆 Ranking</button>
+  <button class="tab active" data-tab="inicio">🏠 Início</button>
+  <button class="tab" data-tab="ranking">🏆 Ranking</button>
   <button class="tab" data-tab="partidas">⚔️ Duelos <span id="duelsBadge" class="tab-badge hidden">0</span></button>
   <button class="tab" data-tab="meta">📊 Metagame</button>
   <button class="tab" data-tab="hall">📜 Hall da Fama</button>
@@ -436,12 +475,42 @@ input::placeholder,textarea::placeholder{color:#788494}
  </nav>
  <div class="quickbar">
   <div class="global-search-wrap"><input id="globalSearch" placeholder="🔎 Buscar duelista, deck ou duelo..." aria-label="Busca global"></div>
-  <button onclick="setTab('ranking')">🏆 Ranking <kbd>1</kbd></button>
-  <button onclick="setTab('partidas')">⚔️ Duelos <kbd>2</kbd></button>
+  <button onclick="setTab('inicio')">🏠 Início <kbd>1</kbd></button>
+  <button onclick="setTab('ranking')">🏆 Ranking <kbd>2</kbd></button>
+  <button onclick="setTab('partidas')">⚔️ Duelos <kbd>3</kbd></button>
   <button onclick="openReport()">➕ Registrar duelo <kbd>N</kbd></button>
   <button onclick="showShortcuts()">⌨️ Atalhos <kbd>?</kbd></button>
  </div>
- <section id="view-ranking" class="grid">
+ <section id="view-inicio">
+  <div class="home-grid">
+   <div class="panel home-card">
+    <h2>👑 Rei dos Duelos</h2>
+    <div id="homeLeader" class="stack"></div>
+    <button class="btn" onclick="setTab('ranking')">Ver ranking completo</button>
+   </div>
+   <div class="panel home-card">
+    <h2>📍 Minha posição</h2>
+    <div id="homeMyPosition" class="stack"></div>
+    <button class="btn" onclick="setTab('perfil')">Meu perfil</button>
+   </div>
+   <div class="panel home-card">
+    <h2>🔥 Forma recente</h2>
+    <div id="homeForm" class="stack"></div>
+    <button class="btn" onclick="setTab('stats')">Ver estatísticas</button>
+   </div>
+  </div>
+  <div class="panel" style="margin-top:12px">
+   <div class="toolbar"><h2>⚔️ Últimos duelos</h2><button class="btn" onclick="setTab('partidas')">Ver todos</button></div>
+   <div id="homeRecentMatches" class="stack"></div>
+  </div>
+  <div class="home-actions">
+   <button class="primary" onclick="openReport()">➕ Registrar duelo</button>
+   <button onclick="setTab('ranking')">🏆 Ver ranking</button>
+   <button onclick="setTab('perfil')">👤 Meu perfil</button>
+   <button class="install-app-btn hidden" onclick="installApp()">⬇️ Instalar app</button>
+  </div>
+ </section>
+ <section id="view-ranking" class="grid hidden">
   <div class="panel">
    <div class="table-widget">
     <div style="font-size:13px;font-weight:800;color:var(--gold);margin-bottom:6px;text-shadow:0 0 8px var(--gold-glow)">🎲 AUXILIAR DE MESA (DICE & COIN)</div>
@@ -632,13 +701,38 @@ input::placeholder,textarea::placeholder{color:#788494}
  <div class="foot">Duel Ranking • Projeto independente da comunidade de Yu-Gi-Oh! Não afiliado à Konami.</div>
 </main>
 
+<nav class="bottomnav" aria-label="Navegação principal">
+ <button data-tab="inicio" class="active" onclick="setTab('inicio')"><span class="bn-icon">🏠</span><span class="bn-label">Início</span></button>
+ <button data-tab="ranking" onclick="setTab('ranking')"><span class="bn-icon">🏆</span><span class="bn-label">Ranking</span></button>
+ <button class="bn-fab" onclick="openReport()" aria-label="Registrar duelo"><span class="bn-fab-icon">＋</span></button>
+ <button data-tab="partidas" onclick="setTab('partidas')"><span class="bn-icon">⚔️</span><span class="bn-label">Duelos</span></button>
+ <button data-tab="perfil" onclick="setTab('perfil')"><span class="bn-icon">👤</span><span class="bn-label">Perfil</span></button>
+</nav>
+
+<div id="moreSheetBack" class="sheet-back hidden" onclick="if(event.target===this)closeMoreSheet()">
+ <div class="sheet" role="dialog" aria-label="Mais opções">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">Mais</div>
+  <label class="sheet-label" for="seasonSelectorMobile">Temporada</label>
+  <select id="seasonSelectorMobile" onchange="changeSeason(this.value)"></select>
+  <div style="height:10px"></div>
+  <button onclick="setTab('meta');closeMoreSheet()">📊 Metagame</button>
+  <button onclick="setTab('hall');closeMoreSheet()">📜 Hall da Fama</button>
+  <button onclick="setTab('stats');closeMoreSheet()">📈 Estatísticas</button>
+  <button onclick="setTab('decklab');closeMoreSheet()">🧪 Laboratório de Decks</button>
+  <button onclick="setTab('atividade');closeMoreSheet()">🔔 Central</button>
+  <button id="moreAdminBtn" class="hidden" onclick="setTab('admin');closeMoreSheet()">🛡️ Administração</button>
+  <button class="sheet-close" onclick="closeMoreSheet()">Fechar</button>
+ </div>
+</div>
+
 <div id="modalRoot"></div>
 <script>
 const SUPABASE_URL = "https://vpmlswigxqlwfsrkvakh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_gGApyS1mejqARPMchPI1NA_3GgIp7X_";
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("COLE_AQUI") && SUPABASE_ANON_KEY.length > 30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-let session=null, profile=null, players=[], matches=[], seasons=[], userDecks=[], activeTab="ranking", rankingMode="competitive", metaMode="competitive", metaTab="radar", activeSeasonId="active", activeSeasonObj=null, realtimeSub=null;
+let session=null, profile=null, players=[], matches=[], seasons=[], userDecks=[], activeTab="inicio", rankingMode="competitive", metaMode="competitive", metaTab="radar", activeSeasonId="active", activeSeasonObj=null, realtimeSub=null;
 const cardArtCache = {};
 const CARD_BACK_URL = 'https://images.ygoprodeck.com/images/card_back.jpg';
 const $=id=>document.getElementById(id);
@@ -758,8 +852,10 @@ function updateBadges() {
 async function setTab(tab){
  activeTab=tab;
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- ["ranking","partidas","meta","hall","stats","decklab","atividade","perfil","admin"].forEach(t=>$("view-"+t).classList.toggle("hidden",t!==tab));
+ document.querySelectorAll(".bottomnav [data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ ["inicio","ranking","partidas","meta","hall","stats","decklab","atividade","perfil","admin"].forEach(t=>$("view-"+t).classList.toggle("hidden",t!==tab));
  if(tab==="admin"&&!isAdmin()) setTab("ranking");
+ if(tab==="inicio") renderHome();
  if(tab==="meta") renderMetagame();
  if(tab==="stats") renderAdvancedStats();
  if(tab==="atividade") renderActivityCenter();
@@ -769,6 +865,31 @@ async function setTab(tab){
  }
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+
+// Menu inferior "Mais" (mobile): abre/fecha o sheet com as demais abas.
+function openMoreSheet(){const s=$("moreSheetBack");if(s)s.classList.remove("hidden");}
+function closeMoreSheet(){const s=$("moreSheetBack");if(s)s.classList.add("hidden");}
+function toggleMoreSheet(){const s=$("moreSheetBack");if(!s)return;s.classList.toggle("hidden");}
+
+// Instalação do PWA: guarda o evento adiado e só mostra os botões
+// "Instalar app" quando o navegador oferecer a instalação.
+let deferredInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+ e.preventDefault();
+ deferredInstallPrompt=e;
+ document.querySelectorAll(".install-app-btn").forEach(b=>b.classList.remove("hidden"));
+});
+window.addEventListener("appinstalled",()=>{
+ deferredInstallPrompt=null;
+ document.querySelectorAll(".install-app-btn").forEach(b=>b.classList.add("hidden"));
+});
+function installApp(){
+ if(!deferredInstallPrompt) return;
+ const p=deferredInstallPrompt;
+ deferredInstallPrompt=null;
+ document.querySelectorAll(".install-app-btn").forEach(b=>b.classList.add("hidden"));
+ p.prompt();
+}
 
 window.setRankingMode = function(mode) {
  rankingMode = mode;
@@ -796,6 +917,8 @@ window.changeSeason = function(val) {
  activeSeasonId = val;
  const sel = $("seasonSelector");
  if(sel) sel.value = val;
+ const selM = $("seasonSelectorMobile");
+ if(selM) selM.value = val;
  
  if(val === "active") {
   activeSeasonObj = seasons.find(s => s.is_active === true) || seasons[0] || null;
@@ -1690,6 +1813,35 @@ function renderMatches(){
  }
 }
 
+// Tela inicial: resumo com Rei dos Duelos, posição do usuário, forma recente
+// e últimos duelos. Reutiliza computePlayerStandings(), getPlayerUnlockedData()
+// e matchCard() — não inventa dados.
+function renderHome(){
+ const leaderEl=$("homeLeader"), posEl=$("homeMyPosition"), formEl=$("homeForm"), recentEl=$("homeRecentMatches");
+ if(!leaderEl||!posEl||!formEl||!recentEl) return;
+ const standings=computePlayerStandings();
+ const leader=standings.length&&standings[0].points>0?standings[0]:null;
+ leaderEl.innerHTML=leader
+  ? `<div style="font-size:26px">👑</div><strong style="font-size:17px">${esc(playerName(leader.id))}</strong><span class="muted">${leader.points} pts • ${leader.wins}V / ${leader.losses}D</span><small class="muted">${rankingMode==="casual"?"Modo Casual":"Modo Competitivo"} • ${esc(activeSeasonObj?.season_name||"Temporada")}</small>`
+  : `<strong style="font-size:15px">Ainda não há um Rei dos Duelos</strong><span class="muted">Seja o primeiro a vencer um duelo aprovado nesta temporada.</span>`;
+ if(!session){
+  posEl.innerHTML=`<strong style="font-size:15px">Entre para ver sua posição</strong><span class="muted">Faça login para acompanhar seus pontos e sua colocação no ranking.</span><button class="primary" onclick="openAuth()" style="margin-top:8px">Entrar</button>`;
+  formEl.innerHTML=`<span class="muted">Entre para ver sua forma recente.</span>`;
+ }else{
+  const idx=standings.findIndex(s=>String(s.id)===String(session.user.id));
+  const me=idx>=0?standings[idx]:null;
+  posEl.innerHTML=me
+   ? `<strong style="font-size:26px;color:var(--gold)">${idx+1}º <small style="font-size:13px;color:var(--muted)">de ${standings.length}</small></strong><span class="muted">${me.points} pts • ${me.wins}V / ${me.losses}D</span><small class="muted">${rankingMode==="casual"?"Modo Casual":"Modo Competitivo"}</small>`
+   : `<strong style="font-size:15px">Sem posição ainda</strong><span class="muted">Você ainda não aparece no ranking desta temporada.</span>`;
+  const mine=getPlayerUnlockedData(session.user.id);
+  formEl.innerHTML=mine.count
+   ? `<div class="form-recent" style="gap:6px">${mine.recent.map(r=>`<span class="dot-res ${r==="V"?"w":"l"}">${r}</span>`).join("")}</div><span class="muted">Últimos ${mine.recent.length} duelos • sequência atual: 🔥 ${mine.streak}V</span>`
+   : `<span class="muted">Você ainda não tem duelos aprovados nesta temporada.</span>`;
+ }
+ const approved=filteredSeason(matches.filter(m=>m.status==="approved")).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,4);
+ recentEl.innerHTML=approved.map(m=>matchCard(m)).join("")||empty("Os duelos aprovados aparecerão aqui.");
+}
+
 function renderProfile(){
  const profileArea = $("profileArea");
  if(!profileArea) return;
@@ -2051,7 +2203,7 @@ async function fetchUserDecks() {
 }
 
 async function loadData(){
- if(!configured){renderRanking();renderMatches();renderHallOfFame();renderProfile();$("adminArea").innerHTML=empty("Configure o Supabase conforme o arquivo LEIA-ME.");return}
+ if(!configured){renderHome();renderRanking();renderMatches();renderHallOfFame();renderProfile();$("adminArea").innerHTML=empty("Configure o Supabase conforme o arquivo LEIA-ME.");return}
  const {data:auth}=await sb.auth.getSession();session=auth.session;
  $("loginBtn").classList.toggle("hidden",!!session);$("logoutBtn").classList.toggle("hidden",!session);$("userLabel").textContent=session?(session.user.email||"Conectado"):"Visitante";
  profile=null;
@@ -2062,6 +2214,7 @@ async function loadData(){
   userDecks = await fetchUserDecks();
  }
  $("adminTab").classList.toggle("hidden",!isAdmin());
+ $("moreAdminBtn")?.classList.toggle("hidden",!isAdmin());
  const [{data:pdata,error:pe},{data:mdata,error:me},{data:sdata,error:se}]=await Promise.all([
   sb.from("profiles").select("*"),
   sb.from("matches").select("*").order("created_at",{ascending:false}).limit(1000),
@@ -2092,6 +2245,8 @@ async function loadData(){
   });
   sel.innerHTML = opts;
  }
+ const selM = $("seasonSelectorMobile");
+ if(selM) selM.innerHTML = opts;
 
  if(activeSeasonId === "active") {
   $("currentSeasonTitle").textContent = activeSeasonObj ? `Temporada Ativa: ${activeSeasonObj.season_name}` : "Temporada Ativa";
@@ -2102,7 +2257,7 @@ async function loadData(){
   $("currentSeasonTitle").textContent = sObj ? `Temporada: ${sObj.season_name}` : "Ranking do Local";
  }
 
- renderRanking();renderMatches();renderHallOfFame();renderProfile();renderAdmin();
+ renderRanking();renderMatches();renderHallOfFame();renderProfile();renderAdmin();renderHome();
  if(activeTab==="stats") renderAdvancedStats();
  if(activeTab==="atividade") renderActivityCenter();
  if(activeTab==="meta") renderMetagame();
@@ -2367,13 +2522,14 @@ window.openReport = async (prefillOpponent = "") => {
 
 window.showShortcuts=function(){
  openModal({title:"Atalhos do Duel Ranking",body:`<div class="stack">
-  <div class="statline"><span>🏆 Ranking</span><kbd>1</kbd></div>
-  <div class="statline"><span>⚔️ Duelos</span><kbd>2</kbd></div>
-  <div class="statline"><span>📊 Metagame</span><kbd>3</kbd></div>
-  <div class="statline"><span>📜 Hall da Fama</span><kbd>4</kbd></div>
-  <div class="statline"><span>👤 Meu Perfil</span><kbd>5</kbd></div>
-  <div class="statline"><span>📈 Estatísticas</span><kbd>6</kbd></div>
-  <div class="statline"><span>🔔 Central</span><kbd>7</kbd></div>
+  <div class="statline"><span>🏠 Início</span><kbd>1</kbd></div>
+  <div class="statline"><span>🏆 Ranking</span><kbd>2</kbd></div>
+  <div class="statline"><span>⚔️ Duelos</span><kbd>3</kbd></div>
+  <div class="statline"><span>📊 Metagame</span><kbd>4</kbd></div>
+  <div class="statline"><span>📜 Hall da Fama</span><kbd>5</kbd></div>
+  <div class="statline"><span>👤 Meu Perfil</span><kbd>6</kbd></div>
+  <div class="statline"><span>📈 Estatísticas</span><kbd>7</kbd></div>
+  <div class="statline"><span>🔔 Central</span><kbd>8</kbd></div>
   <div class="statline"><span>➕ Registrar duelo</span><kbd>N</kbd></div>
   <div class="statline"><span>🔎 Buscar na tela atual</span><kbd>/</kbd></div>
   <div class="statline"><span>Fechar janela</span><kbd>Esc</kbd></div>
@@ -2382,10 +2538,10 @@ window.showShortcuts=function(){
 document.addEventListener("keydown",e=>{
  const tag=(e.target?.tagName||"").toLowerCase();
  const typing=["input","textarea","select"].includes(tag)||e.target?.isContentEditable;
- if(e.key==="Escape"){if($("modalRoot")?.innerHTML)closeModal();return;}
+ if(e.key==="Escape"){closeMoreSheet();if($("modalRoot")?.innerHTML)closeModal();return;}
  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
  const key=e.key.toLowerCase();
- const tabs={"1":"ranking","2":"partidas","3":"meta","4":"hall","5":"perfil","6":"stats","7":"atividade"};
+ const tabs={"1":"inicio","2":"ranking","3":"partidas","4":"meta","5":"hall","6":"perfil","7":"stats","8":"atividade"};
  if(tabs[key]){e.preventDefault();setTab(tabs[key]);return;}
  if(key==="n"){e.preventDefault();openReport();return;}
  if(key==="?"){e.preventDefault();showShortcuts();return;}
