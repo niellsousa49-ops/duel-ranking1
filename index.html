@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Duel Ranking — Yu-Gi-Oh!</title>
-<meta name="description" content="Duel Ranking — a arena oficial da liga de Yu-Gi-Oh! Reinos Duelistas: ranking, calculadora de Life Points, mural de trocas e metagame.">
+<meta name="description" content="Duel Ranking — a arena oficial da liga de Yu-Gi-Oh! Reinos Duelistas: ranking e metagame.">
 <link rel="canonical" href="https://niellsousa49-ops.github.io/duel-ranking1/">
 <link rel="icon" href="icon.png">
 <meta property="og:title" content="Duel Ranking — Yu-Gi-Oh! | Reinos Duelistas • Arena Oficial">
-<meta property="og:description" content="Ranking oficial, calculadora de Life Points, mural de trocas e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
+<meta property="og:description" content="Ranking oficial e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://niellsousa49-ops.github.io/duel-ranking1/">
 <meta property="og:image" content="https://niellsousa49-ops.github.io/duel-ranking1/icon.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Duel Ranking — Yu-Gi-Oh! | Reinos Duelistas • Arena Oficial">
-<meta name="twitter:description" content="Ranking oficial, calculadora de Life Points, mural de trocas e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
+<meta name="twitter:description" content="Ranking oficial e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#030408">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -164,8 +164,6 @@ tbody tr{transition:background 0.15s}tbody tr:hover{background:#ffffff08}
 .table-widget-btns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .meta-bar-wrap{height:12px;border-radius:6px;background:#131c38;overflow:hidden;margin-top:6px;border:1px solid var(--line)}
 .meta-bar-fill{background:linear-gradient(90deg,var(--blue),var(--gold));height:100%}
-.lp-box{background:#040710;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
-.lp-display{font-size:36px;font-weight:900;color:var(--gold);margin:6px 0;font-variant-numeric:tabular-nums;text-shadow:0 0 15px var(--gold-glow)}
 
 .deck-card-item{background:#0b1124;border:1px solid var(--line);padding:10px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .deck-card-item.active-deck{border-color:var(--gold);background:linear-gradient(135deg,#0d152b 0%,#182347 100%);box-shadow:0 0 12px rgba(250,204,21,0.15)}
@@ -210,8 +208,6 @@ kbd{font:700 10px ui-monospace,monospace;color:var(--gold);border:1px solid #665
 .dl-role-row{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .dl-hint{font-size:11px;color:var(--muted);line-height:1.45}
 @media(max-width:850px){.decklab-shell{grid-template-columns:1fr}.dl-search-results{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}}
-
-
 
 /* ARENA COMPETITIVA — REFORMA VISUAL */
 :root{
@@ -309,14 +305,10 @@ tbody tr:hover{background:#ffffff06}
 .table-widget{padding:10px;margin-bottom:12px;text-align:left}
 .table-widget>div:first-child{text-shadow:none!important}
 .table-widget-btns{justify-content:flex-start;margin-top:7px}
-.lp-box{background:#0e141d;border-color:#2b3542}
-.lp-display{text-shadow:none;color:#e0bd70}
 .deck-card-item.active-deck{background:#211d15;border-color:#8a7040;box-shadow:none}
 .quickbar kbd{background:#211d15;border-color:#5b4a2b}
 .stat-card strong{color:#e0bd70}
 .meta-bar-fill{background:linear-gradient(90deg,#5279a8,#c49a4d)}
-/* Ações rápidas já existem na navegação e no destaque principal; os FABs duplicavam essas ações. */
-#floating-lp-btn,#floating-duel-btn{display:none!important}
 button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d6ad52;outline-offset:2px}
 @media(max-width:800px){
  .top{padding:9px 12px}.brand{font-size:12px}.logo{width:36px;height:36px}
@@ -339,7 +331,6 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
  .quickbar{align-items:stretch}.quickbar>button:last-child{padding:7px 8px;font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
 
 /* ESPORTS PASS — hierarquia visual e leitura mobile */
 :root{--arena-gold:#d6ad52;--arena-bg:#090c11;--arena-panel:#111720;--arena-line:#283342}
@@ -420,7 +411,7 @@ input::placeholder,textarea::placeholder{color:#788494}
   <div class="hero-card">
    <div class="eyebrow">⚡ Reinos Duelistas • Arena Oficial</div>
    <h1>Invoque sua vitória.<br><span style="color:var(--gold);text-shadow:0 0 20px var(--gold-glow)">Conquiste o topo.</span></h1>
-   <p>Calculadora de Life Points, Mural de Trocas, Metagame e Ranking Oficial!</p>
+   <p>Metagame e Ranking Oficial!</p>
    <button class="primary" id="reportHero">⚔️ Registrar Duelo</button>
   </div>
   <div class="hero-side panel">
@@ -435,8 +426,6 @@ input::placeholder,textarea::placeholder{color:#788494}
  <nav class="tabs">
   <button class="tab active" data-tab="ranking">🏆 Ranking</button>
   <button class="tab" data-tab="partidas">⚔️ Duelos <span id="duelsBadge" class="tab-badge hidden">0</span></button>
-  <button class="tab" data-tab="lp">❤️ Calculadora LP</button>
-  <button class="tab" data-tab="trade">🤝 Mural de Trocas</button>
   <button class="tab" data-tab="meta">📊 Metagame</button>
   <button class="tab" data-tab="hall">📜 Hall da Fama</button>
   <button class="tab" data-tab="stats">📈 Estatísticas</button>
@@ -494,69 +483,6 @@ input::placeholder,textarea::placeholder{color:#788494}
     <div>④ Competitivo: vitórias em menos de 50 min dão 3 pontos; a partir de 50 min dão 2 pontos. Casual: 1 ponto por vitória, sem controle de duração.</div>
    </div>
    <div class="noticebar">Competitivo: 2 ou 3 pts por vitória conforme duração. Casual: 1 pt por vitória, sem limite ou registro de tempo.</div>
-  </div>
- </section>
- <section id="view-lp" class="grid hidden">
-  <div class="panel" style="grid-column: 1 / -1;">
-   <h2>❤️ Calculadora de Life Points (LP) Dual</h2>
-   <div class="formgrid" style="margin-top:14px">
-    <div class="lp-box">
-     <h3 style="margin:0 0 4px;color:#60a5fa">Duelista A</h3>
-     <div id="lpA" class="lp-display">8000</div>
-     <div style="display:flex;gap:4px;justify-content:center;margin-bottom:6px;flex-wrap:wrap">
-      <button onclick="modLP('A', -2000)">-2000</button>
-      <button onclick="modLP('A', -1000)">-1000</button>
-      <button onclick="modLP('A', -500)">-500</button>
-      <button onclick="modLP('A', -100)">-100</button>
-     </div>
-     <div style="display:flex;gap:4px;justify-content:center;margin-bottom:8px">
-      <button onclick="modLP('A', 500)">+500</button>
-      <button onclick="modLP('A', 1000)">+1000</button>
-     </div>
-     <div style="display:flex;gap:4px;justify-content:center">
-      <button class="danger" onclick="modLP('A', 'half')">Cortar Metade</button>
-      <button onclick="resetLP('A')">Resetar (8000)</button>
-     </div>
-    </div>
-    <div class="lp-box">
-     <h3 style="margin:0 0 4px;color:#f87171">Duelista B</h3>
-     <div id="lpB" class="lp-display">8000</div>
-     <div style="display:flex;gap:4px;justify-content:center;margin-bottom:6px;flex-wrap:wrap">
-      <button onclick="modLP('B', -2000)">-2000</button>
-      <button onclick="modLP('B', -1000)">-1000</button>
-      <button onclick="modLP('B', -500)">-500</button>
-      <button onclick="modLP('B', -100)">-100</button>
-     </div>
-     <div style="display:flex;gap:4px;justify-content:center;margin-bottom:8px">
-      <button onclick="modLP('B', 500)">+500</button>
-      <button onclick="modLP('B', 1000)">+1000</button>
-     </div>
-     <div style="display:flex;gap:4px;justify-content:center">
-      <button class="danger" onclick="modLP('B', 'half')">Cortar Metade</button>
-      <button onclick="resetLP('B')">Resetar (8000)</button>
-     </div>
-    </div>
-   </div>
-   <button onclick="resetLP('both')" style="width:100%;margin-top:14px">🔄 Reiniciar Ambos (8000 LP)</button>
-  </div>
- </section>
- <section id="view-trade" class="grid hidden">
-  <div class="panel">
-   <h2>🤝 Mural de Trocas (Trade Binder)</h2>
-   <p class="muted">Publique cartas que tem disponíveis para troca ou consulte o que os outros duelistas procuram.</p>
-   <div id="tradeList" class="stack" style="margin-top:14px"></div>
-  </div>
-  <div class="panel">
-   <h2>➕ Anunciar Carta para Troca</h2>
-   <form id="tradeForm">
-    <label>Tipo de Anúncio</label>
-    <select name="trade_type"><option value="have">📦 Tenho para Troca (Have)</option><option value="want">🔍 Procuro (Wantlist)</option></select>
-    <label>Nome da Carta</label>
-    <input name="card_name" required placeholder="Ex: Ash Blossom & Joyous Spring">
-    <label>Detalhes / Rarity (Opcional)</label>
-    <input name="details" placeholder="Ex: Secret Rare, Estado Mint">
-    <button class="primary" type="submit" style="margin-top:14px;width:100%">Publicar no Mural</button>
-   </form>
   </div>
  </section>
  <section id="view-meta" class="grid hidden">
@@ -706,34 +632,13 @@ input::placeholder,textarea::placeholder{color:#788494}
  <div class="foot">Duel Ranking • Projeto independente da comunidade de Yu-Gi-Oh! Não afiliado à Konami.</div>
 </main>
 
-<a href="#calculadora" id="floating-lp-btn" onclick="setTab('lp'); return false;" title="Calculadora de LP Rápida" style="
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  background: linear-gradient(135deg, #f5af19, #f12711);
-  color: #fff;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-  z-index: 9999;
-  text-decoration: none;
-  border: 2px solid #fff;
-">
-  ⚡
-</a>
-<button id="floating-duel-btn" onclick="openReport()" title="Registrar duelo rapidamente" aria-label="Registrar duelo" style="position:fixed;bottom:92px;right:20px;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#ca8a04,#854d0e);color:#fff;font-size:23px;border:2px solid #fde047;box-shadow:0 4px 18px rgba(250,204,21,.35);z-index:9999">⚔️</button>
 <div id="modalRoot"></div>
 <script>
 const SUPABASE_URL = "https://vpmlswigxqlwfsrkvakh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_gGApyS1mejqARPMchPI1NA_3GgIp7X_";
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("COLE_AQUI") && SUPABASE_ANON_KEY.length > 30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-let session=null, profile=null, players=[], matches=[], seasons=[], trades=[], userDecks=[], activeTab="ranking", rankingMode="competitive", metaMode="competitive", metaTab="radar", activeSeasonId="active", activeSeasonObj=null, realtimeSub=null;
+let session=null, profile=null, players=[], matches=[], seasons=[], userDecks=[], activeTab="ranking", rankingMode="competitive", metaMode="competitive", metaTab="radar", activeSeasonId="active", activeSeasonObj=null, realtimeSub=null;
 const cardArtCache = {};
 const CARD_BACK_URL = 'https://images.ygoprodeck.com/images/card_back.jpg';
 const $=id=>document.getElementById(id);
@@ -768,19 +673,6 @@ window.flipCoinAnim = function() {
   icon.textContent = isHeads ? '👑' : '🦅';
   text.innerHTML = `Resultado: <span style="color:var(--gold)">${isHeads ? 'CARA' : 'COROA'}</span>`;
  }, 700);
-};
-
-let lpValues = { A: 8000, B: 8000 };
-window.modLP = function(player, amount) {
- if(amount === 'half') lpValues[player] = Math.floor(lpValues[player] / 2);
- else lpValues[player] = Math.max(0, lpValues[player] + amount);
- $("lp" + player).textContent = lpValues[player];
-};
-window.resetLP = function(player) {
- if(player === 'both') { lpValues.A = 8000; lpValues.B = 8000; }
- else { lpValues[player] = 8000; }
- $("lpA").textContent = lpValues.A;
- $("lpB").textContent = lpValues.B;
 };
 
 window.toggleDecksMinimize = function() {
@@ -866,10 +758,9 @@ function updateBadges() {
 async function setTab(tab){
  activeTab=tab;
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- ["ranking","partidas","lp","trade","meta","hall","stats","decklab","atividade","perfil","admin"].forEach(t=>$("view-"+t).classList.toggle("hidden",t!==tab));
+ ["ranking","partidas","meta","hall","stats","decklab","atividade","perfil","admin"].forEach(t=>$("view-"+t).classList.toggle("hidden",t!==tab));
  if(tab==="admin"&&!isAdmin()) setTab("ranking");
  if(tab==="meta") renderMetagame();
- if(tab==="trade") renderTrades();
  if(tab==="stats") renderAdvancedStats();
  if(tab==="atividade") renderActivityCenter();
  if(tab==="perfil" && session) {
@@ -1033,7 +924,6 @@ function getPlayerUnlockedData(pId, isLeader=false){
  return {streak, recent, count: approved.length, titles, achievements, progression};
 }
 
-
 function approvedForPlayer(pId){
  return matches.filter(m=>m.status==="approved"&&(m.player1_id===pId||m.player2_id===pId));
 }
@@ -1172,26 +1062,6 @@ async function renderActivityCenter(){
  const recent=matches.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20);
  $('activityFeed').innerHTML=recent.map(m=>`<div class="feed-item"><strong>⚔️ ${esc(resultLabel(m))}</strong><small class="muted" style="display:block">${statusPill(m.status)} • ${new Date(m.created_at).toLocaleString('pt-BR')}</small></div>`).join('')||empty('Nenhuma atividade recente.');
 }
-function renderTrades() {
- $("tradeList").innerHTML = trades.length ? trades.map(t => {
-  const isHave = t.trade_type === 'have';
-  const typeBadge = isHave ? `<span class="pill ok">📦 Tenho (Have)</span>` : `<span class="pill pending">🔍 Procuro (Want)</span>`;
-  return `
-   <div class="match">
-    <div style="display:flex;justify-content:space-between;align-items:start">
-     <div>
-      <div style="margin-bottom:4px">${typeBadge}</div>
-      <strong style="font-size:16px;color:var(--gold)">${esc(t.card_name)}</strong>
-      ${t.details ? `<small class="muted" style="display:block;margin-top:2px">${esc(t.details)}</small>` : ''}
-     </div>
-     <span class="pill">Duelista: ${esc(playerName(t.user_id))}</span>
-    </div>
-    ${session && session.user.id === t.user_id ? `<div style="margin-top:10px"><button class="danger" onclick="deleteTrade('${t.id}')">🗑️ Apagar Anúncio</button></div>` : ''}
-   </div>
-  `;
- }).join("") : empty("Nenhum anúncio no mural de trocas no momento.");
-}
-
 function renderMetagame() {
  let approved = matches.filter(m => m.status === "approved" && (m.match_type || "competitive") === metaMode);
  if(activeSeasonId === "active" && activeSeasonObj) {
@@ -1701,7 +1571,6 @@ function matchCard(m,actions=false){
  return `<div class="match"><div class="matchtop"><div><div style="margin-bottom:6px">${typeBadge}</div><strong>${esc(resultLabel(m))}</strong><small>${esc(m.p1_deck||deckName(m.player1_id))} × ${esc(m.p2_deck||deckName(m.player2_id))}</small><div style="margin-top:7px">${statusPill(m.status)}</div></div><span class="pill">${m.status==="approved"&&m.winner_id?pointsAwarded:"Duelo"}</span></div>${m.note?`<p class="muted" style="font-size:12px;margin:8px 0 0">${esc(m.note)}</p>`:""}<div class="match-actions"><button class="btn" style="padding:6px 10px;font-size:11px" data-copy-wa="${encodeURIComponent(waText)}">💬 Copiar para WhatsApp</button>${actions&&m.status==="pending_opponent"&&session&&m.player2_id===session.user.id?`<button class="primary" onclick="confirmMatch('${m.id}')">Confirmar Placar</button><button class="danger" onclick="rejectMatch('${m.id}')">Contestar</button>`:""}${actions&&isAdmin()&&["pending_admin","pending_opponent"].includes(m.status)?`<button class="primary" onclick="approveMatch('${m.id}')">Aprovar</button><button class="danger" onclick="rejectMatch('${m.id}')">Rejeitar</button>`:""}${actions&&isAdmin()?`<button class="primary" onclick="openEditMatch('${m.id}')">✏️ EDITAR DUELO</button><button class="danger" onclick="deleteMatch('${m.id}')">🗑️ Apagar</button>`:""}</div></div>`;
 }
 
-
 window.openEditMatch = async function(id){
  if(!isAdmin()) return msg("Apenas administradores podem editar duelos.","error");
  const m=matches.find(x=>String(x.id)===String(id));
@@ -2165,7 +2034,6 @@ window.adminToggleUser = async function(userId, currentActive) {
 function initRealtime(){
  if(!configured || realtimeSub) return;
  realtimeSub = sb.channel('public:matches')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, () => { loadData(); })
   .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => { loadData(); })
   .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { loadData(); })
   .on('postgres_changes', { event: '*', schema: 'public', table: 'player_decks' }, async () => { 
@@ -2194,14 +2062,13 @@ async function loadData(){
   userDecks = await fetchUserDecks();
  }
  $("adminTab").classList.toggle("hidden",!isAdmin());
- const [{data:pdata,error:pe},{data:mdata,error:me},{data:sdata,error:se},{data:tdata,error:te}]=await Promise.all([
+ const [{data:pdata,error:pe},{data:mdata,error:me},{data:sdata,error:se}]=await Promise.all([
   sb.from("profiles").select("*"),
   sb.from("matches").select("*").order("created_at",{ascending:false}).limit(1000),
-  sb.from("seasons_history").select("*").order("created_at",{ascending:false}),
-  sb.from("trades").select("*").order("created_at",{ascending:false}).limit(100)
+  sb.from("seasons_history").select("*").order("created_at",{ascending:false})
  ]);
  if(pe||me){msg("Não foi possível carregar os dados. Confira a configuração do Supabase. "+(pe?.message||me?.message),"error");return}
- players=pdata||[];matches=mdata||[];seasons=sdata||[];trades=tdata||[];
+ players=pdata||[];matches=mdata||[];seasons=sdata||[];
  
  if(seasons.length === 0 && isAdmin()) {
   await sb.from("seasons_history").insert({ season_name: "Temporada 1", champion_name: "A definir", is_active: true });
@@ -2239,46 +2106,12 @@ async function loadData(){
  if(activeTab==="stats") renderAdvancedStats();
  if(activeTab==="atividade") renderActivityCenter();
  if(activeTab==="meta") renderMetagame();
- if(activeTab==="trade") renderTrades();
  updateBadges();
  initRealtime();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
  renderProfile();
-
- const tForm = $("tradeForm");
- if(tForm) {
-  tForm.onsubmit = async e => {
-   e.preventDefault();
-   if(!session) return openAuth();
-   const btnTrade = tForm.querySelector('button[type="submit"]');
-   if(btnTrade) { btnTrade.disabled = true; btnTrade.innerText = 'Publicando... ⏳'; }
-
-   const f = new FormData(e.target);
-   const cardName = String(f.get("card_name")||"").trim();
-   const details = String(f.get("details")||"").trim();
-   const tradeType = f.get("trade_type");
-   if(!cardName) {
-    if(btnTrade) { btnTrade.disabled = false; btnTrade.innerText = 'Publicar no Mural'; }
-    return msg("Insira o nome da carta.","error");
-   }
-
-   const {error} = await sb.from("trades").insert({
-    user_id: session.user.id,
-    trade_type: tradeType,
-    card_name: cardName,
-    details: details
-   });
-   if(error) {
-    if(btnTrade) { btnTrade.disabled = false; btnTrade.innerText = 'Publicar no Mural'; }
-    return msg("Erro ao publicar anúncio: " + error.message, "error");
-   }
-   msg("Anúncio publicado no mural de trocas com sucesso!", "success");
-   tForm.reset();
-   await loadData();
-  };
- }
 
  const deckForm = $("addDeckForm");
  if(deckForm) {
@@ -2325,13 +2158,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
  }
 });
-
-window.deleteTrade = async function(id) {
- if(!confirm("Deseja apagar este anúncio do mural?")) return;
- const {error} = await sb.from("trades").delete().eq("id", id);
- if(error) msg("Erro ao apagar: " + error.message, "error");
- else { msg("Anúncio apagado.", "success"); await loadData(); }
-};
 
 function openModal(html){$("modalRoot").innerHTML=`<div class="modalback" id="modalBack"><div class="modal"><div class="modalhead"><h2>${html.title||""}</h2><button class="close" onclick="closeModal()">✕</button></div>${html.body||""}</div></div>`;$("modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal()})}
 function closeModal(){$("modalRoot").innerHTML=""}
@@ -2543,13 +2369,11 @@ window.showShortcuts=function(){
  openModal({title:"Atalhos do Duel Ranking",body:`<div class="stack">
   <div class="statline"><span>🏆 Ranking</span><kbd>1</kbd></div>
   <div class="statline"><span>⚔️ Duelos</span><kbd>2</kbd></div>
-  <div class="statline"><span>❤️ Calculadora LP</span><kbd>3</kbd></div>
-  <div class="statline"><span>🤝 Mural de Trocas</span><kbd>4</kbd></div>
-  <div class="statline"><span>📊 Metagame</span><kbd>5</kbd></div>
-  <div class="statline"><span>📜 Hall da Fama</span><kbd>6</kbd></div>
-  <div class="statline"><span>👤 Meu Perfil</span><kbd>7</kbd></div>
-  <div class="statline"><span>📈 Estatísticas</span><kbd>8</kbd></div>
-  <div class="statline"><span>🔔 Central</span><kbd>9</kbd></div>
+  <div class="statline"><span>📊 Metagame</span><kbd>3</kbd></div>
+  <div class="statline"><span>📜 Hall da Fama</span><kbd>4</kbd></div>
+  <div class="statline"><span>👤 Meu Perfil</span><kbd>5</kbd></div>
+  <div class="statline"><span>📈 Estatísticas</span><kbd>6</kbd></div>
+  <div class="statline"><span>🔔 Central</span><kbd>7</kbd></div>
   <div class="statline"><span>➕ Registrar duelo</span><kbd>N</kbd></div>
   <div class="statline"><span>🔎 Buscar na tela atual</span><kbd>/</kbd></div>
   <div class="statline"><span>Fechar janela</span><kbd>Esc</kbd></div>
@@ -2561,7 +2385,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){if($("modalRoot")?.innerHTML)closeModal();return;}
  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
  const key=e.key.toLowerCase();
- const tabs={"1":"ranking","2":"partidas","3":"lp","4":"trade","5":"meta","6":"hall","7":"perfil","8":"stats","9":"atividade"};
+ const tabs={"1":"ranking","2":"partidas","3":"meta","4":"hall","5":"perfil","6":"stats","7":"atividade"};
  if(tabs[key]){e.preventDefault();setTab(tabs[key]);return;}
  if(key==="n"){e.preventDefault();openReport();return;}
  if(key==="?"){e.preventDefault();showShortcuts();return;}
