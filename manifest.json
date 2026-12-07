@@ -1,15 +1,23 @@
 {
+  "background_color": "#030408",
+  "description": "Arena oficial da liga de Yu-Gi-Oh! Reinos Duelistas: ranking, calculadora de Life Points, mural de trocas e metagame.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any maskable",
+      "sizes": "512x512",
+      "src": "icon-512.webp",
+      "type": "image/webp"
+    }
+  ],
   "name": "Duel Ranking Yu-Gi-Oh!",
   "short_name": "Duel Ranking",
   "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#030408",
-  "theme_color": "#030408",
-  "icons": [
-    {
-      "src": "icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+  "theme_color": "#030408"
 }

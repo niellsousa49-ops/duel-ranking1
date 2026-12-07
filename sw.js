@@ -1,10 +1,13 @@
 
-const CACHE_NAME = 'duel-ranking-v3';
+const CACHE_NAME = 'duel-ranking-v4';
 
 const urlsToCache = [
+  './',
   './index.html',
   './manifest.json',
-  './icon.png'
+  './icon.png',
+  './icon-192.png',
+  './icon-512.webp'
 ];
 
 self.addEventListener('install', (event) => {

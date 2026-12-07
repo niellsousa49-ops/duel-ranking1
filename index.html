@@ -3,10 +3,20 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Duel Ranking — Yu-Gi-Oh!</title>
+<meta name="description" content="Duel Ranking — a arena oficial da liga de Yu-Gi-Oh! Reinos Duelistas: ranking, calculadora de Life Points, mural de trocas e metagame.">
+<link rel="canonical" href="https://niellsousa49-ops.github.io/duel-ranking1/">
+<link rel="icon" href="icon.png">
+<meta property="og:title" content="Duel Ranking — Yu-Gi-Oh! | Reinos Duelistas • Arena Oficial">
+<meta property="og:description" content="Ranking oficial, calculadora de Life Points, mural de trocas e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://niellsousa49-ops.github.io/duel-ranking1/">
+<meta property="og:image" content="https://niellsousa49-ops.github.io/duel-ranking1/icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Duel Ranking — Yu-Gi-Oh! | Reinos Duelistas • Arena Oficial">
+<meta name="twitter:description" content="Ranking oficial, calculadora de Life Points, mural de trocas e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#030408">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 :root{--bg:#030408;--panel:#080c18;--panel2:#0d1326;--line:#1a274a;--text:#f8fafc;--muted:#899bb5;--gold:#facc15;--gold-glow:rgba(250,204,21,0.35);--blue:#2563eb;--green:#059669;--red:#dc2626}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0%,#111c38 0,#030408 75%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
@@ -505,7 +515,7 @@ input::placeholder,textarea::placeholder{color:#788494}
      </div>
      <div style="display:flex;gap:4px;justify-content:center">
       <button class="danger" onclick="modLP('A', 'half')">Cortar Metade</button>
-      <button onclick="resetLP('A')">Zerar/Reset</button>
+      <button onclick="resetLP('A')">Resetar (8000)</button>
      </div>
     </div>
     <div class="lp-box">
@@ -523,7 +533,7 @@ input::placeholder,textarea::placeholder{color:#788494}
      </div>
      <div style="display:flex;gap:4px;justify-content:center">
       <button class="danger" onclick="modLP('B', 'half')">Cortar Metade</button>
-      <button onclick="resetLP('B')">Zerar/Reset</button>
+      <button onclick="resetLP('B')">Resetar (8000)</button>
      </div>
     </div>
    </div>
@@ -809,10 +819,13 @@ async function loadAllArts() {
  for (let p of players) {
   if (p.deck_card) {
    const deckArt = await fetchCardArt(p.deck_card);
-   const deckEl = document.getElementById(`deckart-${p.id}`);
-   if (deckEl && deckArt) {
-    deckEl.src = deckArt;
-    deckEl.style.display = "inline-block";
+   if (deckArt) {
+    // A tabela do ranking gera um <img> por linha (deckart-<id>-<índice>),
+    // então preenche todas as miniaturas desse duelista, não só a primeira.
+    document.querySelectorAll(`[id^="deckart-${p.id}-"]`).forEach(deckEl => {
+     deckEl.src = deckArt;
+     deckEl.style.display = "inline-block";
+    });
    }
    const modalDeckEl = document.getElementById(`modal-deckart-${p.id}`);
    if (modalDeckEl && deckArt) {
@@ -918,6 +931,35 @@ function calculateMatchPoints(m) {
  if ((m.match_type || "competitive") === "casual") return 1;
  const duration = m.duration_minutes || 30;
  return duration < 50 ? 3 : 2;
+}
+
+// Classificação por duelista (pontos/vitórias) no modo e na temporada atuais.
+// Centraliza o cálculo usado pelo ranking, pelo "Rei dos Duelos" e pelo perfil,
+// para que o líder e a posição não dependam de campos inexistentes em `players`.
+// Retorna uma cópia ordenada (não muta o array global `players`).
+function computePlayerStandings(){
+ const activePlayers = players.filter(p => p.is_active !== false);
+ const byId = new Map(activePlayers.map(p => [String(p.id), { id: p.id, points: 0, wins: 0, losses: 0 }]));
+ const approvedModeMatches = matches.filter(m =>
+  m.status === "approved" &&
+  (m.match_type || "competitive") === rankingMode &&
+  (activeSeasonId === "active" && activeSeasonObj
+   ? sameSeasonId(m.season_id, activeSeasonObj.id)
+   : activeSeasonId === "all" || activeSeasonId === "active"
+    ? true
+    : sameSeasonId(m.season_id, activeSeasonId))
+ );
+ approvedModeMatches.forEach(m => {
+  const winner = byId.get(String(m.winner_id));
+  if (winner) {
+   winner.wins++;
+   winner.points += rankingMode === "casual" ? 1 : calculateMatchPoints(m);
+  }
+  const loserId = m.winner_id === m.player1_id ? m.player2_id : (m.winner_id === m.player2_id ? m.player1_id : null);
+  const loser = loserId != null ? byId.get(String(loserId)) : null;
+  if (loser) loser.losses++;
+ });
+ return [...byId.values()].sort((a,b)=>b.points-a.points||b.wins-a.wins||playerName(a.id).localeCompare(playerName(b.id)));
 }
 
 const DUEL_LEVELS = [
@@ -1229,8 +1271,12 @@ function renderMetaRadar(approved, modeLabel) {
   const popNew = newerPop[d.name] || share;
   const popDiff = Math.round(popNew - popOld);
   
+  // Com poucos duelos a tendência (metade antiga vs. recente) é só ruído:
+  // esconde o selo e mostra "Amostra baixa", como a matriz de matchups.
+  const lowSample = approved.length < 3;
   let trendBadge = `<span class="pill" style="background:#0f172a;color:#cbd5e1">⚖️ Estável no Meta</span>`;
-  if (popDiff > 2) trendBadge = `<span class="pill ok">📈 Em Alta (+${popDiff}%)</span>`;
+  if (lowSample) trendBadge = `<span class="pill" style="background:#0f172a;color:#cbd5e1">⚠️ Amostra baixa</span>`;
+  else if (popDiff > 2) trendBadge = `<span class="pill ok">📈 Em Alta (+${popDiff}%)</span>`;
   else if (popDiff < -2) trendBadge = `<span class="pill bad">📉 Em Queda (${popDiff}%)</span>`;
 
   const pilotsHtml = Object.entries(d.pilots).map(([pId, pData]) => {
@@ -1405,7 +1451,8 @@ window.openPlayerCard = function(pId) {
  const targetPlayer = players.find(p => p.id === pId);
  if (!targetPlayer) return;
 
- const isTargetLeader = (players.sort((a,b)=>b.points-a.points||b.wins-a.wins)[0]?.id === pId);
+ const standings = computePlayerStandings();
+ const isTargetLeader = (rankingMode === 'competitive' && standings.length > 0 && standings[0].points > 0 && String(standings[0].id) === String(pId));
  const targetData = getPlayerUnlockedData(pId, isTargetLeader);
  
  let compMatches = matches.filter(m=>m.status==="approved" && (m.match_type||"competitive")===rankingMode && (m.player1_id===pId||m.player2_id===pId));
@@ -1520,6 +1567,7 @@ function renderRanking(){
  );
 
  // Cada linha representa a combinação Duelista + Deck utilizado nos duelos aprovados.
+ const standings = computePlayerStandings();
  const rowsByKey = new Map();
  const ensureRow = (player, deck) => {
   const cleanDeck = String(deck || "Deck não informado").trim() || "Deck não informado";
@@ -1571,7 +1619,7 @@ function renderRanking(){
  }).sort((a,b)=>b.points-a.points||b.wins-a.wins||a.display_name.localeCompare(b.display_name)||a.deck_name.localeCompare(b.deck_name));
 
  let ranked = rawRanked.map((p, index) => {
-  const isLeader = (index === 0 && p.points > 0 && rankingMode === 'competitive');
+  const isLeader = (rankingMode === 'competitive' && standings.length > 0 && standings[0].points > 0 && String(standings[0].id) === String(p.id));
   const stats = getPlayerUnlockedData(p.id, isLeader);
   let displayedTitle = "";
   if (p.selected_title && stats.titles.includes(p.selected_title)) {
@@ -1587,7 +1635,9 @@ function renderRanking(){
   const avatarStyle = `background-image: url('${avatarImg}')`;
   const sameActiveDeck = String(p.deck_name||"").toLocaleLowerCase("pt-BR") === String(players.find(x=>x.id===p.id)?.deck_name||"").toLocaleLowerCase("pt-BR");
   const cachedDeckArt = sameActiveDeck && p.deck_card ? cardArtCache[p.deck_card] : '';
-  const deckImgTag = cachedDeckArt ? `<img id="deckart-${p.id}-${i}" class="deck-art-thumb" src="${cachedDeckArt}" alt="Deck Art">` : '';
+  // Renderiza a miniatura sempre (escondida, sem src) quando há deck ativo com
+  // carta de destaque, para que o loadAllArts() possa preenchê-la depois.
+  const deckImgTag = (sameActiveDeck && p.deck_card) ? `<img id="deckart-${p.id}-${i}" class="deck-art-thumb" ${cachedDeckArt ? `src="${cachedDeckArt}"` : `style="display:none"`} alt="Deck Art">` : '';
   const titleHtml = p.displayedTitle ? `<div class="badge-title">${esc(p.displayedTitle)}</div>` : '';
   return `<tr>
    <td class="rank">${i+1}</td>
@@ -1609,7 +1659,7 @@ function renderRanking(){
 
  $("statPlayers").textContent = players.filter(p => p.is_active !== false).length;
  $("statMatches").textContent = approvedModeMatches.length;
- $("statLeader").textContent = rankingMode === 'competitive' ? (ranked[0]?.display_name || "—") : "Modo Casual";
+ $("statLeader").textContent = rankingMode === 'competitive' ? (standings.length > 0 && standings[0].points > 0 ? playerName(standings[0].id) : "—") : "Modo Casual";
  loadAllArts();
 }
 
@@ -1629,6 +1679,15 @@ window.copyWhatsApp = function(matchText) {
  });
 };
 
+// Delegação: o texto do resumo vai em data-copy-wa (URL-encoded) em vez de
+// onclick inline, para que nomes de duelistas ou locais com aspas não possam
+// quebrar o atributo e injetar código (XSS).
+document.addEventListener("click", (e) => {
+ const btn = e.target && e.target.closest ? e.target.closest("[data-copy-wa]") : null;
+ if (!btn) return;
+ window.copyWhatsApp(decodeURIComponent(btn.dataset.copyWa));
+});
+
 function matchCard(m,actions=false){
  const isCasual = (m.match_type||"competitive") === "casual";
  const pts = calculateMatchPoints(m);
@@ -1639,7 +1698,7 @@ function matchCard(m,actions=false){
  const p2Name = playerName(m.player2_id);
  const waText = `⚔️ *Resultado Oficial - Yu-Gi-Oh!* ⚔️\n📍 Local: ${m.location || 'Arena Presencial'}\n${p1Name} (${m.score1}) × (${m.score2}) ${p2Name}\n🏆 Vencedor: ${playerName(m.winner_id)}`;
 
- return `<div class="match"><div class="matchtop"><div><div style="margin-bottom:6px">${typeBadge}</div><strong>${esc(resultLabel(m))}</strong><small>${esc(m.p1_deck||deckName(m.player1_id))} × ${esc(m.p2_deck||deckName(m.player2_id))}</small><div style="margin-top:7px">${statusPill(m.status)}</div></div><span class="pill">${m.status==="approved"&&m.winner_id?pointsAwarded:"Duelo"}</span></div>${m.note?`<p class="muted" style="font-size:12px;margin:8px 0 0">${esc(m.note)}</p>`:""}<div class="match-actions"><button class="btn" style="padding:6px 10px;font-size:11px" onclick="copyWhatsApp(\`${waText.replace(/`/g, '\\`')}\`)">💬 Copiar para WhatsApp</button>${actions&&m.status==="pending_opponent"&&session&&m.player2_id===session.user.id?`<button class="primary" onclick="confirmMatch('${m.id}')">Confirmar Placar</button><button class="danger" onclick="rejectMatch('${m.id}')">Contestar</button>`:""}${actions&&isAdmin()&&["pending_admin","pending_opponent"].includes(m.status)?`<button class="primary" onclick="approveMatch('${m.id}')">Aprovar</button><button class="danger" onclick="rejectMatch('${m.id}')">Rejeitar</button>`:""}${actions&&isAdmin()?`<button class="primary" onclick="openEditMatch('${m.id}')">✏️ EDITAR DUELO</button><button class="danger" onclick="deleteMatch('${m.id}')">🗑️ Apagar</button>`:""}</div></div>`;
+ return `<div class="match"><div class="matchtop"><div><div style="margin-bottom:6px">${typeBadge}</div><strong>${esc(resultLabel(m))}</strong><small>${esc(m.p1_deck||deckName(m.player1_id))} × ${esc(m.p2_deck||deckName(m.player2_id))}</small><div style="margin-top:7px">${statusPill(m.status)}</div></div><span class="pill">${m.status==="approved"&&m.winner_id?pointsAwarded:"Duelo"}</span></div>${m.note?`<p class="muted" style="font-size:12px;margin:8px 0 0">${esc(m.note)}</p>`:""}<div class="match-actions"><button class="btn" style="padding:6px 10px;font-size:11px" data-copy-wa="${encodeURIComponent(waText)}">💬 Copiar para WhatsApp</button>${actions&&m.status==="pending_opponent"&&session&&m.player2_id===session.user.id?`<button class="primary" onclick="confirmMatch('${m.id}')">Confirmar Placar</button><button class="danger" onclick="rejectMatch('${m.id}')">Contestar</button>`:""}${actions&&isAdmin()&&["pending_admin","pending_opponent"].includes(m.status)?`<button class="primary" onclick="approveMatch('${m.id}')">Aprovar</button><button class="danger" onclick="rejectMatch('${m.id}')">Rejeitar</button>`:""}${actions&&isAdmin()?`<button class="primary" onclick="openEditMatch('${m.id}')">✏️ EDITAR DUELO</button><button class="danger" onclick="deleteMatch('${m.id}')">🗑️ Apagar</button>`:""}</div></div>`;
 }
 
 
@@ -1772,7 +1831,8 @@ function renderProfile(){
   return;
  }
  
- const isUserLeader = (players.sort((a,b)=>b.points-a.points||b.wins-a.wins)[0]?.id === session.user.id);
+ const standings = computePlayerStandings();
+ const isUserLeader = (rankingMode === 'competitive' && standings.length > 0 && standings[0].points > 0 && String(standings[0].id) === String(session.user.id));
  const myData = getPlayerUnlockedData(session.user.id, isUserLeader);
  const badgeChoices = [
   "🔥 Chama do Duelo", "⚡ Energia HERO", "👑 Rei da Arena",
@@ -1801,9 +1861,8 @@ function renderProfile(){
  const profileRecent = profileMatches.slice(0,10);
  let profileStreak=0; for(const match of profileMatches){if(match.winner_id===session.user.id)profileStreak++;else break;}
  const profileDecks={}; profileMatches.forEach(m=>{const deck=m.player1_id===session.user.id?(m.p1_deck||deckName(session.user.id)):(m.p2_deck||deckName(session.user.id));if(!profileDecks[deck])profileDecks[deck]={wins:0,total:0};profileDecks[deck].total++;if(m.winner_id===session.user.id)profileDecks[deck].wins++;});
- const profileRanked=[...players].filter(p=>p.is_active!==false).sort((a,b)=>(b.points||0)-(a.points||0)||(b.wins||0)-(a.wins||0));
- const profilePosition=profileRanked.findIndex(p=>p.id===session.user.id)+1;
- const profileSummary=`<div style="margin:14px 0;padding:14px;background:#080d1c;border:1px solid var(--line);border-radius:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--gold)">📊 Resumo do Duelista</h3><span class="pill">${rankingMode==="casual"?"Casual":"Competitivo"} • ${activeSeasonObj?.name||"Temporada"}</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:12px"><div class="stat-card"><span>Posição</span><strong>${profilePosition||"—"}º</strong></div><div class="stat-card"><span>Duelos</span><strong>${profileMatches.length}</strong></div><div class="stat-card"><span>Vitórias / Derrotas</span><strong>${profileWins} / ${profileLosses}</strong></div><div class="stat-card"><span>Aproveitamento</span><strong>${profileRate}%</strong></div><div class="stat-card"><span>Pontos</span><strong>${profilePoints}</strong></div><div class="stat-card"><span>Sequência</span><strong>🔥 ${profileStreak}</strong></div></div><div style="margin-top:12px"><small class="muted">Últimos 10 duelos</small><div class="form-recent" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${profileRecent.map(m=>`<span class="dot-res ${m.winner_id===session.user.id?'w':'l'}" title="${new Date(m.created_at).toLocaleDateString('pt-BR')}">${m.winner_id===session.user.id?'V':'D'}</span>`).join("")||'<span class="muted">Nenhum duelo aprovado ainda.</span>'}</div></div><div style="margin-top:12px"><small class="muted">Desempenho por deck</small>${Object.entries(profileDecks).sort((a,b)=>b[1].total-a[1].total).map(([name,d])=>`<div class="deck-card-item"><strong>${esc(name)}</strong><span class="pill ok">${d.wins}V / ${d.total-d.wins}D • ${Math.round(d.wins/d.total*100)}%</span></div>`).join("")||'<p class="muted" style="font-size:12px">Sem partidas aprovadas nesta categoria/temporada.</p>'}</div></div>`;
+ const profilePosition=standings.findIndex(s=>String(s.id)===String(session.user.id))+1;
+ const profileSummary=`<div style="margin:14px 0;padding:14px;background:#080d1c;border:1px solid var(--line);border-radius:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--gold)">📊 Resumo do Duelista</h3><span class="pill">${rankingMode==="casual"?"Casual":"Competitivo"} • ${activeSeasonObj?.season_name||"Temporada"}</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:12px"><div class="stat-card"><span>Posição</span><strong>${profilePosition||"—"}º</strong></div><div class="stat-card"><span>Duelos</span><strong>${profileMatches.length}</strong></div><div class="stat-card"><span>Vitórias / Derrotas</span><strong>${profileWins} / ${profileLosses}</strong></div><div class="stat-card"><span>Aproveitamento</span><strong>${profileRate}%</strong></div><div class="stat-card"><span>Pontos</span><strong>${profilePoints}</strong></div><div class="stat-card"><span>Sequência</span><strong>🔥 ${profileStreak}</strong></div></div><div style="margin-top:12px"><small class="muted">Últimos 10 duelos</small><div class="form-recent" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${profileRecent.map(m=>`<span class="dot-res ${m.winner_id===session.user.id?'w':'l'}" title="${new Date(m.created_at).toLocaleDateString('pt-BR')}">${m.winner_id===session.user.id?'V':'D'}</span>`).join("")||'<span class="muted">Nenhum duelo aprovado ainda.</span>'}</div></div><div style="margin-top:12px"><small class="muted">Desempenho por deck</small>${Object.entries(profileDecks).sort((a,b)=>b[1].total-a[1].total).map(([name,d])=>`<div class="deck-card-item"><strong>${esc(name)}</strong><span class="pill ok">${d.wins}V / ${d.total-d.wins}D • ${Math.round(d.wins/d.total*100)}%</span></div>`).join("")||'<p class="muted" style="font-size:12px">Sem partidas aprovadas nesta categoria/temporada.</p>'}</div></div>`;
  profileArea.innerHTML=`
   <div class="notice success">Conta conectada: ${esc(session.user.email||"")}</div>
   ${profileSummary}
@@ -1947,7 +2006,7 @@ function renderDecks() {
    <div style="display:flex;gap:6px;align-items:center">
     ${d.is_active 
       ? `<span class="pill ok">⭐ Ativo</span>` 
-      : `<button class="btn" style="padding:4px 8px;font-size:11px" onclick="setActiveDeck('${d.id}', '${esc(d.deck_name)}', '${esc(d.deck_card||'')}')">Ativar</button>`}
+      : `<button class="btn" style="padding:4px 8px;font-size:11px" data-set-active-deck data-deck-id="${esc(d.id)}" data-deck-name="${esc(d.deck_name)}" data-deck-card="${esc(d.deck_card||'')}">Ativar</button>`}
     <button class="danger" style="padding:4px 8px;font-size:11px" onclick="deleteDeck('${d.id}')">🗑️</button>
    </div>
   </div>
@@ -1970,6 +2029,14 @@ window.setActiveDeck = async function(deckId, dName, dCard) {
  renderDecks();
  await loadData();
 };
+
+// Delegação: nome e carta do deck vão em data-* (escapados para HTML) em vez
+// de onclick inline, para que nomes com aspas não quebrem o código (XSS).
+document.addEventListener("click", (e) => {
+ const btn = e.target && e.target.closest ? e.target.closest("[data-set-active-deck]") : null;
+ if (!btn) return;
+ window.setActiveDeck(btn.dataset.deckId, btn.dataset.deckName, btn.dataset.deckCard || "");
+});
 
 window.deleteDeck = async function(deckId) {
  if (!confirm("Tem certeza que deseja apagar este deck?")) return;
