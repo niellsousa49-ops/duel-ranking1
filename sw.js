@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'duel-ranking-v5';
+const CACHE_NAME = 'duel-ranking-v6';
 
 const urlsToCache = [
   './',
