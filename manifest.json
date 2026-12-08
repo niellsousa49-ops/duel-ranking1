@@ -1,5 +1,5 @@
 {
-  "background_color": "#030408",
+  "background_color": "#0a1230",
   "description": "Arena oficial da liga de Yu-Gi-Oh! Reinos Duelistas: ranking, registro de duelos, metagame e hall da fama.",
   "display": "standalone",
   "icons": [
@@ -19,5 +19,5 @@
   "name": "Duel Ranking Yu-Gi-Oh!",
   "short_name": "Duel Ranking",
   "start_url": "./index.html",
-  "theme_color": "#030408"
+  "theme_color": "#0a1230"
 }

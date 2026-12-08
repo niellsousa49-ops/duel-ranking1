@@ -15,7 +15,10 @@
 <meta name="twitter:title" content="Duel Ranking — Yu-Gi-Oh! | Reinos Duelistas • Arena Oficial">
 <meta name="twitter:description" content="Ranking oficial e metagame da liga de Yu-Gi-Oh! Reinos Duelistas.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#030408">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a1230">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#030408;--panel:#080c18;--panel2:#0d1326;--line:#1a274a;--text:#f8fafc;--muted:#899bb5;--gold:#facc15;--gold-glow:rgba(250,204,21,0.35);--blue:#2563eb;--green:#059669;--red:#dc2626}
@@ -427,6 +430,95 @@ input::placeholder,textarea::placeholder{color:#788494}
  .sheet-label{display:block;font-size:11px;color:#c5cbd4;font-weight:750;margin:10px 0 5px}
  .sheet button{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:10px;margin:0 0 6px;padding:12px;font-size:14px}
  .sheet .sheet-close{justify-content:center;color:var(--muted)}
+}
+
+/* ===== TEMA CLÁSSICO YU-GI-OH! — azul e dourado do anime ===== */
+:root{
+ --bg:#0a1230;--panel:#0e1a3d;--panel2:#101c42;--line:#2c4476;
+ --text:#f5f1e6;--muted:#a9b6d6;--gold:#e8c766;--gold-glow:rgba(232,199,102,.35);
+ --blue:#2a4d9b;--green:#2fae7d;--red:#e0656a;
+ --arena-gold:#e8c766;--arena-bg:#05081a;--arena-panel:#0e1a3d;--arena-line:#2c4476
+}
+html{background:#05081a}
+body{
+ background:
+  repeating-linear-gradient(45deg,rgba(201,162,39,.025) 0 2px,transparent 2px 16px),
+  radial-gradient(ellipse at 50% -12%,#22347c 0,#0a1230 46%,#05081a 100%);
+ color:var(--text)
+}
+header{background:rgba(10,18,48,.96);border-bottom:2px solid #c9a227;box-shadow:0 5px 24px rgba(0,0,0,.45)}
+.logo{background:linear-gradient(135deg,#f5d76e,#c9a227 55%,#8a6d1f);color:#141005;border:2px solid #f5d76e;box-shadow:0 0 18px var(--gold-glow)}
+.brand{font-family:'Cinzel',Georgia,serif}
+.brand small{color:#e8c766;text-shadow:0 0 8px var(--gold-glow)}
+.hero-card,.hero-side,.panel,.stat{
+ background:linear-gradient(155deg,#101c42,#0b1330 72%);
+ border:1px solid rgba(201,162,39,.45);border-radius:12px;
+ box-shadow:inset 0 1px 0 rgba(245,215,110,.18),inset 0 0 24px rgba(201,162,39,.06),0 8px 24px rgba(0,0,0,.3)
+}
+.hero-card:hover,.panel:hover{border-color:#c9a227;box-shadow:inset 0 1px 0 rgba(245,215,110,.25),inset 0 0 30px rgba(201,162,39,.1),0 8px 24px rgba(0,0,0,.35)}
+.hero-card{
+ padding:19px 22px;border:2px solid #c9a227;
+ background:linear-gradient(115deg,#16235c 0%,#0d1738 58%,#0a1230 100%);
+ box-shadow:inset 0 0 44px rgba(201,162,39,.1),inset 3px 0 0 #c9a227,0 12px 32px rgba(0,0,0,.45)
+}
+.hero-card:after{opacity:.04}
+.hero h1{font-family:'Cinzel',Georgia,serif;letter-spacing:.3px}
+.hero h1 span{color:#f5d76e!important;text-shadow:0 0 22px rgba(245,215,110,.55)}
+.eyebrow{font-family:'Cinzel',Georgia,serif;color:#e8c766;text-shadow:0 0 12px var(--gold-glow)}
+.hero-side h2{font-family:'Cinzel',Georgia,serif;color:#f5d76e!important}
+.panel h2{font-family:'Cinzel',Georgia,serif;color:#e8c766;border-left:3px solid #c9a227;text-shadow:0 0 10px var(--gold-glow)}
+.modalhead h2,.sheet-title{font-family:'Cinzel',Georgia,serif;color:#e8c766}
+.statline strong{color:#f5d76e;text-shadow:0 0 8px var(--gold-glow)}
+.tabs{border-bottom:1px solid #2c4476}
+.tab{color:#b9c4de}
+.tab:hover{background:#16224d;border-color:#2c4476}
+.tab.active{background:linear-gradient(135deg,#f5d76e,#c9a227 60%,#a8842a);color:#171204;border:1px solid #f5d76e;box-shadow:0 0 16px var(--gold-glow)}
+button,.btn{background:#101c42;border-color:#2c4476}
+button:hover,.btn:hover{border-color:#e8c766;box-shadow:0 0 16px var(--gold-glow)}
+button.primary{background:linear-gradient(135deg,#f5d76e,#c9a227 55%,#a8842a);border-color:#f5d76e;color:#171204;box-shadow:0 0 18px var(--gold-glow)}
+button.primary:hover{background:linear-gradient(135deg,#ffe89a,#e8c766 55%,#c9a227);filter:none}
+.rank-switch button.active-mode{background:linear-gradient(135deg,#f5d76e,#c9a227 60%,#a8842a);color:#171204;border-color:#f5d76e;box-shadow:0 0 14px var(--gold-glow)}
+input,select,textarea{background:#080f2a;border-color:#2c4476;color:var(--text)}
+input:focus,select:focus,textarea:focus{border-color:#e8c766;box-shadow:0 0 0 2px rgba(232,199,102,.18)}
+input::placeholder,textarea::placeholder{color:#7d8db5}
+label{color:#c9d2e8}
+th{color:#e8c766;border-bottom:2px solid #c9a227}
+td,th{border-bottom:1px solid #22315e}
+tbody tr:hover{background:#ffffff09}
+.rank{color:#f5d76e;text-shadow:0 0 8px var(--gold-glow)}
+.avatar{border:2px solid #c9a227;box-shadow:0 0 12px var(--gold-glow)}
+.deck-art-thumb{border:1px solid #c9a227;box-shadow:0 0 10px var(--gold-glow)}
+.pill{background:#141d40;border-color:#2c4476;color:#dbe2f2}
+.pill.ok{background:#0b3d2e;color:#7fe3bb;border-color:#2fae7d}
+.pill.pending{background:#3a2c10;color:#f5d76e;border-color:#c9a227}
+.notice{background:#0d1738;border-color:#2a4d9b}
+.match-folder,.match,.feed-item,.deck-card-item,.stat-card,.table-widget,.dl-panel{background:#0e1a3d;border-color:#2c4476}
+.match-folder summary{background:#14204a}
+.match-folder[open] summary{background:#182452;border-bottom-color:#2c4476}
+.match-folder:hover{border-color:#c9a227;background:#101d42}
+.match-list-item{background:#0d1738;border-color:#2c4476}
+.match-list-item:hover{background:#12204a;border-color:#c9a227}
+.match{background:#0d1738}
+.match:hover{border-color:#c9a227;box-shadow:0 0 20px rgba(232,199,102,.15)}
+.stat-card strong{color:#f5d76e}
+.meta-bar-fill{background:linear-gradient(90deg,#2a4d9b,#c9a227)}
+.h2h-bar-wrap{background:#1a2a63}
+.dl-panel{background:#0e1a3d}
+.dl-result,.dl-card,.dl-stat{background:#101c42;border-color:#2c4476}
+.dl-deck-tabs button.active{border-color:var(--gold);color:var(--gold);background:#2a2108}
+.deck-card-item.active-deck{background:linear-gradient(135deg,#16235c,#0d1738);border-color:#c9a227;box-shadow:0 0 12px rgba(232,199,102,.18)}
+.modal{background:#0e1a3d;border:2px solid #c9a227;box-shadow:0 0 50px var(--gold-glow)}
+.sheet{background:#0e1a3d;border-color:#2c4476}
+.sheet-handle{background:#c9a22766}
+.foot{color:#7d8db5}
+kbd{background:#1a1405;border-color:#66521b;color:#e8c766}
+button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e8c766;outline-offset:2px}
+@media(max-width:768px){
+ .bottomnav{background:rgba(10,18,48,.97);border-top:1px solid #c9a227}
+ .bottomnav button{color:#a9b6d6}
+ .bottomnav button.active{color:#f5d76e}
+ .bottomnav .bn-fab{background:linear-gradient(135deg,#f5d76e,#c9a227 60%,#a8842a);border:1px solid #f5d76e;color:#171204}
+ .bottomnav .bn-fab:hover{border-color:#ffe89a}
 }
 
 </style>
