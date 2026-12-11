@@ -783,7 +783,7 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
     <h3 style="margin:0 0 8px;color:var(--gold)">🏆 Gestão de Temporada (Hall da Fama)</h3>
     <p class="muted" style="font-size:13px;margin-bottom:12px">Encerre a temporada atual, salve automaticamente o líder atual no Hall da Fama e inicie uma nova temporada limpa.</p>
     <form id="seasonForm" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-     <input name="season_name" placeholder="Nome da Nova Temporada (Ex: Temporada 2)" required style="flex:1;min-width:250px">
+     <input name="season_name" placeholder="Nome da Nova Temporada (Ex: Temporada 2)" style="flex:1;min-width:250px">
      <button class="primary" type="submit">🏅 Encerrar Temporada Atual</button>
     </form>
    </div>
@@ -2204,52 +2204,74 @@ function renderAdmin(){
  `;
  loadAdminAuditLogs();
 
+ bindSeasonForm();
+}
+
+function bindSeasonForm(){
  const sForm = $("seasonForm");
- if(sForm) {
-  sForm.onsubmit = async e => {
-   e.preventDefault();
-   if(!confirm("Tem certeza que deseja encerrar a temporada atual? O líder atual será coroado no Hall da Fama e uma nova temporada ativa será iniciada.")) return;
-   const f = new FormData(e.target);
-   const seasonName = String(f.get("season_name")||"").trim();
-   if(!seasonName) return msg("Informe o nome da nova temporada.","error");
+ if(!sForm || sForm.dataset.bound) return;
+ sForm.dataset.bound = "1";
+ sForm.onsubmit = e => {
+  e.preventDefault();
+  if(!isAdmin()) return msg("Apenas administradores podem encerrar temporadas.","error");
+  const f = new FormData(e.target);
+  const seasonName = String(f.get("season_name")||"").trim();
+  if(!seasonName) return msg("Informe o nome da nova temporada.","error");
+  window._pendingSeasonName = seasonName;
+  openModal({title:"🏅 Encerrar temporada?",body:`<p class="muted">O líder atual será coroado no Hall da Fama e uma nova temporada limpa será iniciada com o nome <strong>${esc(seasonName)}</strong>.</p><div class="match-actions"><button class="primary" onclick="window.confirmCloseSeason()">Sim, encerrar temporada</button><button class="btn" onclick="closeModal()">Cancelar</button></div>`});
+ };
+}
 
-   const seasonToClose = seasons.find(s => s.is_active === true) || null;
-   if(seasonToClose) {
-    let compMatches = matches.filter(m => m.status === "approved" && (m.match_type || "competitive") === 'competitive' && sameSeasonId(m.season_id, seasonToClose.id));
-    const ranked = players.map(p => {
-     const pMatches = compMatches.filter(m => m.player1_id === p.id || m.player2_id === p.id);
-     const wins = pMatches.filter(m => m.winner_id === p.id).length;
-     let points = 0;
-     pMatches.filter(m => m.winner_id === p.id).forEach(m => { points += calculateMatchPoints(m); });
-     return { ...p, wins, points };
-    }).sort((a,b)=>b.points-a.points||b.wins-a.wins);
+window.confirmCloseSeason = async function(){
+ const seasonName = window._pendingSeasonName || "";
+ closeModal();
+ if(!seasonName) return;
+ await doCloseSeason(seasonName);
+};
 
-    const champion = ranked[0];
-    const champName = champion && champion.points > 0 ? champion.display_name : "Nenhum campeão pontuante";
-    const champDeck = champion && champion.points > 0 ? (champion.deck_name || "Não informado") : "N/A";
+async function doCloseSeason(seasonName){
+ const sForm = $("seasonForm");
+ const btn = sForm ? sForm.querySelector('button[type="submit"]') : null;
+ if(btn){btn.disabled = true; btn.innerText = "Encerrando... ⏳";}
+ try{
+  const seasonToClose = seasons.find(s => s.is_active === true) || null;
+  if(seasonToClose) {
+   let compMatches = matches.filter(m => m.status === "approved" && (m.match_type || "competitive") === 'competitive' && sameSeasonId(m.season_id, seasonToClose.id));
+   const ranked = players.map(p => {
+    const pMatches = compMatches.filter(m => m.player1_id === p.id || m.player2_id === p.id);
+    const wins = pMatches.filter(m => m.winner_id === p.id).length;
+    let points = 0;
+    pMatches.filter(m => m.winner_id === p.id).forEach(m => { points += calculateMatchPoints(m); });
+    return { ...p, wins, points };
+   }).sort((a,b)=>b.points-a.points||b.wins-a.wins);
 
-    const { error: errUpdate } = await sb.from("seasons_history").update({
-     champion_name: champName,
-     champion_deck: champDeck,
-     is_active: false
-    }).eq("id", seasonToClose.id);
+   const champion = ranked[0];
+   const champName = champion && champion.points > 0 ? champion.display_name : "Nenhum campeão pontuante";
+   const champDeck = champion && champion.points > 0 ? (champion.deck_name || "Não informado") : "N/A";
 
-    if(errUpdate) return msg("Erro ao fechar temporada: " + errUpdate.message, "error");
-   }
+   const { error: errUpdate } = await sb.from("seasons_history").update({
+    champion_name: champName,
+    champion_deck: champDeck,
+    is_active: false
+   }).eq("id", seasonToClose.id);
 
-   const { error: errNew } = await sb.from("seasons_history").insert({
-    season_name: seasonName,
-    champion_name: "A definir",
-    is_active: true
-   });
+   if(errUpdate) return msg("Erro ao fechar temporada: " + errUpdate.message, "error");
+  }
 
-   if(errNew) return msg("Erro ao iniciar nova temporada: " + errNew.message, "error");
-   
-   msg("Temporada encerrada e nova temporada iniciada com sucesso!", "success");
-   await recordAdminAction("Encerramento de temporada",`Nova temporada: ${seasonName}`);
-   sForm.reset();
-   await loadData();
-  };
+  const { error: errNew } = await sb.from("seasons_history").insert({
+   season_name: seasonName,
+   champion_name: "A definir",
+   is_active: true
+  });
+
+  if(errNew) return msg("Erro ao iniciar nova temporada: " + errNew.message, "error");
+
+  msg("Temporada encerrada e nova temporada iniciada com sucesso!", "success");
+  await recordAdminAction("Encerramento de temporada",`Nova temporada: ${seasonName}`);
+  if(sForm) sForm.reset();
+  await loadData();
+ } finally {
+  if(btn){btn.disabled = false; btn.innerText = "🏅 Encerrar Temporada Atual";}
  }
 }
 
@@ -2360,6 +2382,7 @@ async function loadData(){
 
 document.addEventListener("DOMContentLoaded", () => {
  renderProfile();
+ bindSeasonForm();
 
  const deckForm = $("addDeckForm");
  if(deckForm) {
