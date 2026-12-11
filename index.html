@@ -522,6 +522,10 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
  .bottomnav .bn-fab:hover{border-color:#ffe89a}
 }
 
+/* Aviso de nova versão do app (service worker atualizado) */
+#updateBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,560px);padding:10px 14px;background:#0e1a3d;border:2px solid #c9a227;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.6),0 0 18px rgba(232,199,102,.25);font-size:13px;font-weight:650}
+#updateBanner button{padding:8px 12px;font-size:12px}
+@media(max-width:768px){#updateBanner{bottom:86px}}
 </style>
 </head>
 <body>
@@ -554,6 +558,7 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
   </div>
  </section>
  <div id="globalMsg"></div>
+ <div id="pendingQueueBar" class="hidden"></div>
  <nav class="tabs">
   <button class="tab active" data-tab="inicio">🏠 Início</button>
   <button class="tab" data-tab="ranking">🏆 Ranking</button>
@@ -723,7 +728,7 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
   <div class="panel" style="margin-bottom:14px">
    <div class="eyebrow">⚙️ Arena de construção</div>
    <h2 style="margin:3px 0 6px">🧪 Laboratório de Decks</h2>
-   <p class="muted" style="font-size:13px;margin:0">Monte seu deck pesquisando pelo nome das cartas. As imagens e informações são carregadas automaticamente da base YGOPRODeck.</p>
+   <p class="muted" style="font-size:13px;margin:0">Monte seu deck pesquisando pelo nome das cartas. As imagens e informações são carregadas automaticamente da base YGOPRODeck. Seus decks ficam salvos neste aparelho e, quando você está logado, também são sincronizados com a sua conta — assim não se perdem ao trocar de celular.</p>
    <div class="formgrid" style="margin-top:12px">
     <div><label>Nome do deck</label><input id="dlDeckName" maxlength="50" placeholder="Ex: HERO"></div>
     <div><label>Adicionar cartas em</label><select id="dlTarget"><option value="main">Main Deck</option><option value="extra">Extra Deck</option><option value="side">Side Deck</option></select></div>
@@ -817,6 +822,12 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
   <button id="moreAdminBtn" class="hidden" onclick="setTab('admin');closeMoreSheet()">🛡️ Administração</button>
   <button class="sheet-close" onclick="closeMoreSheet()">Fechar</button>
  </div>
+</div>
+
+<div id="updateBanner" class="hidden" role="status">
+ <span>✨ Nova versão do Duel Ranking disponível.</span>
+ <button class="primary" type="button" id="updateNowBtn">Atualizar agora</button>
+ <button class="btn" type="button" id="updateLaterBtn">Depois</button>
 </div>
 
 <div id="modalRoot"></div>
@@ -1267,6 +1278,96 @@ window.markPushNotificationRead=async function(id){
  if(error)msg('Não foi possível marcar como lida: '+error.message,'error');
  else renderActivityCenter();
 };
+
+// ===== Envio de notificações push =====
+// Dispara a Edge Function "send-push", que resolve os destinatários no
+// servidor (o cliente nunca escolhe quem recebe) e envia o push via VAPID.
+// Se a função ainda não foi implantada no Supabase, a chamada falha em
+// silêncio e nada quebra: o duelo segue registrado normalmente.
+async function notifyPush(type, extra={}){
+ if(!session || !sb || !configured) return;
+ try{
+  const {error}=await sb.functions.invoke("send-push",{body:{type,...extra}});
+  if(error) console.warn("Push não enviado (função send-push ainda não implantada?):",error.message||error);
+ }catch(e){console.warn("Push não enviado:",e);}
+}
+
+// ===== Fila offline de duelos =====
+// Quando o registro de um duelo falha por falta de rede, o duelo fica salvo
+// no aparelho e é reenviado sozinho quando a conexão voltar.
+const PENDING_MATCHES_KEY="duelRankingPendingMatches_v1";
+function getPendingMatches(){try{const x=JSON.parse(localStorage.getItem(PENDING_MATCHES_KEY)||"[]");return Array.isArray(x)?x:[];}catch(e){return[];}}
+function savePendingMatches(list){try{localStorage.setItem(PENDING_MATCHES_KEY,JSON.stringify(list));}catch(e){console.warn("Fila offline:",e);}}
+function queuePendingMatch(row){
+ const list=getPendingMatches();
+ if(!list.some(x=>x.client_id===row.client_id)) list.push(row);
+ savePendingMatches(list);
+ renderPendingQueue();
+}
+function renderPendingQueue(){
+ const bar=$("pendingQueueBar");if(!bar)return;
+ const list=getPendingMatches();
+ if(!list.length){bar.classList.add("hidden");bar.innerHTML="";return;}
+ bar.classList.remove("hidden");
+ bar.innerHTML=`<div class="notice" style="border-color:#c9a227">⏳ <strong>${list.length} ${list.length===1?"duelo aguardando envio":"duelos aguardando envio"}</strong> — registrado(s) sem internet. Será(ão) enviado(s) sozinho(s) quando a conexão voltar. <button class="btn" type="button" onclick="flushPendingMatches()" style="margin-left:8px">Tentar enviar agora</button></div>`;
+}
+function isNetworkError(err){
+ const m=String(err?.message||err||"");
+ return !navigator.onLine || /failed to fetch|networkerror|network request failed|load failed|offline/i.test(m);
+}
+// Insere um duelo com id de idempotência (client_id). Se a coluna client_id
+// ainda não existir no banco (migração supabase/matches-client-id.sql não
+// aplicada), tenta de novo sem ela — o duelo continua sendo registrado.
+async function insertMatchRow(row){
+ const res=await sb.from("matches").insert(row).select("id").single();
+ if(res.error && /client_id/i.test(res.error.message||"")){
+  const {client_id,...rest}=row;
+  return sb.from("matches").insert(rest).select("id").single();
+ }
+ return res;
+}
+// Verifica se um duelo da fila já chegou ao servidor (o envio pode ter dado
+// certo no banco, mas a resposta se perdido no caminho).
+async function matchAlreadySent(clientId){
+ if(!clientId) return false;
+ try{
+  const {data,error}=await sb.from("matches").select("id").eq("client_id",clientId).limit(1);
+  if(error) return false; // coluna client_id ainda não existe no banco
+  return !!(data && data.length);
+ }catch(e){return false;}
+}
+let flushingQueue=false;
+window.flushPendingMatches=async function(){
+ if(flushingQueue || !navigator.onLine) return;
+ const list=getPendingMatches();
+ if(!list.length) return;
+ flushingQueue=true;
+ let sent=0;
+ const remaining=[];
+ for(let i=0;i<list.length;i++){
+  const row=list[i];
+  try{
+   if(await matchAlreadySent(row.client_id)){sent++;continue;}
+   const {error}=await insertMatchRow(row);
+   if(error){
+    if(isNetworkError(error)){remaining.push(...list.slice(i));break;}
+    // Erro definitivo (ex.: validação/RLS): mantém na fila e tenta os próximos.
+    console.warn("Fila offline: duelo rejeitado pelo servidor:",error.message);
+    remaining.push(row);continue;
+   }
+   sent++;
+  }catch(e){
+   if(isNetworkError(e)){remaining.push(...list.slice(i));break;}
+   console.warn("Fila offline:",e);
+   remaining.push(row);
+  }
+ }
+ savePendingMatches(remaining);
+ flushingQueue=false;
+ renderPendingQueue();
+ if(sent>0){msg(`${sent} ${sent===1?"duelo aguardando envio foi enviado":"duelos aguardando envio foram enviados"}!`,"success");await loadData();}
+};
+window.addEventListener("online",()=>{renderPendingQueue();window.flushPendingMatches();});
 
 async function renderActivityCenter(){
  if(!session){$('notificationList').innerHTML=`${empty("Entre na sua conta para ver notificações pessoais.")}<button class="primary" onclick="openAuth()">Entrar / Cadastrar</button>`;}
@@ -2267,6 +2368,7 @@ async function doCloseSeason(seasonName){
   if(errNew) return msg("Erro ao iniciar nova temporada: " + errNew.message, "error");
 
   msg("Temporada encerrada e nova temporada iniciada com sucesso!", "success");
+  notifyPush("season_closed",{season_name:seasonName});
   await recordAdminAction("Encerramento de temporada",`Nova temporada: ${seasonName}`);
   if(sForm) sForm.reset();
   await loadData();
@@ -2318,7 +2420,7 @@ async function fetchUserDecks() {
 }
 
 async function loadData(){
- if(!configured){renderHome();renderRanking();renderMatches();renderHallOfFame();renderProfile();$("adminArea").innerHTML=empty("Configure o Supabase conforme o arquivo LEIA-ME.");return}
+ if(!configured){renderHome();renderRanking();renderMatches();renderHallOfFame();renderProfile();$("adminArea").innerHTML=empty("Configure o Supabase conforme o arquivo LEIA-ME.");renderPendingQueue();return}
  const {data:auth}=await sb.auth.getSession();session=auth.session;
  $("loginBtn").classList.toggle("hidden",!!session);$("logoutBtn").classList.toggle("hidden",!session);$("userLabel").textContent=session?(session.user.email||"Conectado"):"Visitante";
  profile=null;
@@ -2377,6 +2479,8 @@ async function loadData(){
  if(activeTab==="atividade") renderActivityCenter();
  if(activeTab==="meta") renderMetagame();
  updateBadges();
+ renderPendingQueue();
+ if(navigator.onLine) window.flushPendingMatches();
  initRealtime();
 }
 
@@ -2436,9 +2540,9 @@ function closeModal(){$("modalRoot").innerHTML=""}
 window.openAuth=()=>{if(!configured){msg("Configure o Supabase no arquivo index.html antes de autenticar.","error");return}openModal({title:"Portal do Duelista",body:`<div id="authMsg"></div><form id="authForm"><label>E-mail</label><input type="email" name="email" required autocomplete="email"><label>Senha (mínimo 6 caracteres)</label><input type="password" name="password" minlength="6" required autocomplete="current-password"><div class="match-actions"><button class="primary" type="submit" name="mode" value="login">Entrar</button><button type="submit" name="mode" value="signup">Criar Conta</button></div></form><p class="noticebar">Insira um e-mail válido para autenticar no sistema de duelos.</p>`});$("authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),email=f.get("email"),password=f.get("password"),mode=e.submitter?.value||"login";let r=mode==="signup"?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});if(r.error){$("authMsg").innerHTML=`<div class="notice error">${esc(r.error.message)}</div>`;return}if(mode==="signup"&&!r.data.session){$("authMsg").innerHTML=`<div class="notice success">Conta criada. Confirme seu e-mail para prosseguir.</div>`;return}closeModal();msg(mode==="signup"?"Conta criada! Complete seu perfil de duelista.":"Login realizado com sucesso.","success");await loadData()};
 };
 
-window.confirmMatch=async id=>{if(!session)return openAuth();const m=matches.find(x=>x.id===id);if(!m||m.player2_id!==session.user.id)return;const {error}=await sb.from("matches").update({status:"pending_admin"}).eq("id",id);if(error)msg(error.message,"error");else msg("Placar confirmado! Aguardando aprovação do administrador.","success");await loadData()};
-window.rejectMatch=async id=>{if(!session)return;const reason=prompt("Motivo da contestação (opcional):")||"";const {error}=await sb.from("matches").update({status:"rejected",note:reason}).eq("id",id);if(error)msg(error.message,"error");else msg("Duelo contestado/rejeitado com sucesso.","success");await loadData()};
-window.approveMatch=async id=>{if(!isAdmin())return;const {error}=await sb.from("matches").update({status:"approved"}).eq("id",id);if(error)msg(error.message,"error");else {msg("Duelo aprovado e contabilizado no ranking!","success");await recordAdminAction("Aprovação de duelo",`Duelo ${id}`);}await loadData()};
+window.confirmMatch=async id=>{if(!session)return openAuth();const m=matches.find(x=>x.id===id);if(!m||m.player2_id!==session.user.id)return;const {error}=await sb.from("matches").update({status:"pending_admin"}).eq("id",id);if(error)msg(error.message,"error");else{msg("Placar confirmado! Aguardando aprovação do administrador.","success");notifyPush("duel_confirmed",{match_id:id});}await loadData()};
+window.rejectMatch=async id=>{if(!session)return;const reason=prompt("Motivo da contestação (opcional):")||"";const {error}=await sb.from("matches").update({status:"rejected",note:reason}).eq("id",id);if(error)msg(error.message,"error");else{msg("Duelo contestado/rejeitado com sucesso.","success");notifyPush("duel_rejected",{match_id:id});}await loadData()};
+window.approveMatch=async id=>{if(!isAdmin())return;const {error}=await sb.from("matches").update({status:"approved"}).eq("id",id);if(error)msg(error.message,"error");else {msg("Duelo aprovado e contabilizado no ranking!","success");await recordAdminAction("Aprovação de duelo",`Duelo ${id}`);notifyPush("duel_approved",{match_id:id});}await loadData()};
 window.deleteMatch=async id=>{
  if(!isAdmin())return msg("Apenas administradores podem apagar duelos.","error");
  if(!confirm("Tem certeza que deseja apagar permanentemente este duelo? Esta ação não pode ser desfeita."))return;
@@ -2609,7 +2713,9 @@ window.openReport = async (prefillOpponent = "") => {
    return msg("Nenhuma temporada ativa encontrada para registrar o duelo.", "error");
   }
 
-  const { error } = await sb.from("matches").insert({
+  const clientId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  const matchRow={
+   client_id: clientId,
    player1_id: session.user.id,
    player2_id: opponent,
    score1: s1,
@@ -2623,14 +2729,39 @@ window.openReport = async (prefillOpponent = "") => {
    p2_deck: p2DeckChosen,
    season_id: currentActiveSeasonId,
    location: matchLocation
-  });
+  };
 
-  if(error){
+  let insertedId=null;
+  try{
+   const res=await insertMatchRow(matchRow);
+   if(res.error){
+    if(isNetworkError(res.error)){
+     queuePendingMatch(matchRow);
+     closeModal();
+     if(btnReport) { btnReport.disabled = false; btnReport.innerText = 'Enviar Resultado do Duelo'; }
+     msg("Sem internet no momento — o duelo ficou salvo no aparelho e será enviado sozinho quando a conexão voltar.","");
+     setTab("partidas");
+     return;
+    }
+    if(btnReport) { btnReport.disabled = false; btnReport.innerText = 'Enviar Resultado do Duelo'; }
+    return msg("Erro ao enviar duelo: "+res.error.message,"error");
+   }
+   insertedId=res.data?.id||null;
+  }catch(e){
+   if(isNetworkError(e)){
+    queuePendingMatch(matchRow);
+    closeModal();
+    if(btnReport) { btnReport.disabled = false; btnReport.innerText = 'Enviar Resultado do Duelo'; }
+    msg("Sem internet no momento — o duelo ficou salvo no aparelho e será enviado sozinho quando a conexão voltar.","");
+    setTab("partidas");
+    return;
+   }
    if(btnReport) { btnReport.disabled = false; btnReport.innerText = 'Enviar Resultado do Duelo'; }
-   return msg("Erro ao enviar duelo: "+error.message,"error");
+   return msg("Erro ao enviar duelo: "+(e.message||e),"error");
   }
   closeModal();
   $("globalMsg").innerHTML=`<div class="notice success">Duelo registrado com sucesso! O oponente precisa confirmar o placar.<div style="margin-top:9px"><button class="primary" onclick="openReport('${esc(opponent)}')">➕ Registrar outro duelo</button></div></div>`;
+  if(insertedId) notifyPush("duel_pending",{match_id:insertedId});
   setTab("partidas");
   await loadData();
  };
@@ -2671,8 +2802,46 @@ document.addEventListener("keydown",e=>{
  const roles=["Starter","Extender","Hand Trap","Board Breaker","Brick"];
  const $d=id=>document.getElementById(id);
  const safe=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- function persist(){try{localStorage.setItem(KEY,JSON.stringify({deck,saved,name:$d("dlDeckName")?.value||""}));}catch(e){console.warn("Falha ao salvar Laboratório",e);}}
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify({deck,saved,name:$d("dlDeckName")?.value||"",updated_at:new Date().toISOString()}));}catch(e){console.warn("Falha ao salvar Laboratório",e);}scheduleCloudSync();}
  function loadLocal(){try{const x=JSON.parse(localStorage.getItem(KEY)||"{}");deck=Array.isArray(x.deck)?x.deck:[];saved=Array.isArray(x.saved)?x.saved:[];if($d("dlDeckName"))$d("dlDeckName").value=x.name||"";}catch(e){deck=[];saved=[];}}
+ // ===== Sincronização do Laboratório com a conta (Supabase) =====
+ // O Laboratório continua funcionando sem login (só localStorage). Logado, o
+ // conteúdo é espelhado na tabela deck_lab: ao carregar, vence a versão mais
+ // recente (nuvem ou local, por updated_at); ao editar, o local é enviado
+ // para a nuvem com debounce. Se a tabela ainda não existir no Supabase, o
+ // erro é só registrado no console e nada quebra.
+ let cloudTimer=null, cloudBusy=false;
+ function deckForCloud(list){return (list||[]).map(c=>({uid:c.uid,id:c.id,name:c.name,type:c.type||"",image:c.image||"",section:c.section,roles:c.roles||[]}));}
+ function cloudPayload(){return {deck:deckForCloud(deck),saved:(saved||[]).map(x=>({name:x.name,deck:deckForCloud(x.deck),date:x.date})),name:$d("dlDeckName")?.value||"",updated_at:new Date().toISOString()};}
+ function scheduleCloudSync(){if(!session||!sb||!configured)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(syncDeckLabToCloud,2000);}
+ async function syncDeckLabToCloud(){
+  if(!session||!sb||!configured||cloudBusy)return;cloudBusy=true;
+  try{
+   const payload=cloudPayload();
+   const {error}=await sb.from("deck_lab").upsert({user_id:session.user.id,payload,updated_at:payload.updated_at},{onConflict:"user_id"});
+   if(error)console.warn("Deck Lab: não foi possível sincronizar com a conta (rode o SQL supabase/deck-lab.sql):",error.message);
+  }catch(e){console.warn("Deck Lab: erro ao sincronizar:",e);}
+  finally{cloudBusy=false;}
+ }
+ async function loadDeckLabFromCloud(){
+  if(!session||!sb||!configured)return;
+  try{
+   const {data,error}=await sb.from("deck_lab").select("payload,updated_at").eq("user_id",session.user.id).maybeSingle();
+   if(error){console.warn("Deck Lab: não foi possível ler a nuvem:",error.message);return;}
+   if(!data||!data.payload){scheduleCloudSync();return;}
+   let localUpdated="";try{localUpdated=JSON.parse(localStorage.getItem(KEY)||"{}").updated_at||"";}catch(e){}
+   const cloudUpdated=data.updated_at||data.payload.updated_at||"";
+   if(cloudUpdated&&cloudUpdated>localUpdated){
+    const p=data.payload;
+    deck=Array.isArray(p.deck)?p.deck:[];saved=Array.isArray(p.saved)?p.saved:[];
+    if($d("dlDeckName"))$d("dlDeckName").value=p.name||"";
+    renderDeck();
+   }else if(localUpdated&&localUpdated>cloudUpdated){
+    scheduleCloudSync();
+   }
+  }catch(e){console.warn("Deck Lab: erro ao carregar da nuvem:",e);}
+ }
+ window.dlSyncFromCloud=loadDeckLabFromCloud;
  function count(sec){return deck.filter(c=>c.section===sec).length;}
  function renderDeck(){
   const list=$d("dlDeckCards");if(!list)return;
@@ -2685,7 +2854,7 @@ document.addEventListener("keydown",e=>{
  }
  function renderSaved(){
   const el=$d("dlSavedList");if(!el)return;
-  el.innerHTML=saved.length?saved.map((x,i)=>`<div class="deck-card-item"><div><strong>${safe(x.name)}</strong><small class="muted" style="display:block">${x.deck.length} cartas • ${new Date(x.date).toLocaleDateString("pt-BR")}</small></div><div style="display:flex;gap:5px"><button class="btn" onclick="dlLoadSaved(${i})">Abrir</button><button class="danger" onclick="dlDeleteSaved(${i})">×</button></div></div>`).join(""):'<p class="muted" style="font-size:12px">Nenhuma versão salva neste navegador.</p>';
+  el.innerHTML=saved.length?saved.map((x,i)=>`<div class="deck-card-item"><div><strong>${safe(x.name)}</strong><small class="muted" style="display:block">${x.deck.length} cartas • ${new Date(x.date).toLocaleDateString("pt-BR")}</small></div><div style="display:flex;gap:5px"><button class="btn" onclick="dlLoadSaved(${i})">Abrir</button><button class="danger" onclick="dlDeleteSaved(${i})">×</button></div></div>`).join(""):'<p class="muted" style="font-size:12px">Nenhuma versão salva ainda.</p>';
  }
  function addCard(card){
   const sec=$d("dlTarget").value, limit=sec==="main"?60:15;
@@ -2734,11 +2903,11 @@ document.addEventListener("keydown",e=>{
  window.dlLoadSaved=i=>{const x=saved[i];if(!x)return;deck=JSON.parse(JSON.stringify(x.deck));$d("dlDeckName").value=x.name;activeSection="main";renderDeck();msg("Versão carregada.","success");};
  window.dlDeleteSaved=i=>{if(!confirm("Apagar esta versão salva?"))return;saved.splice(i,1);renderSaved();persist();};
  function init(){
-  if(!$d("view-decklab"))return;loadLocal();
+  if(!$d("view-decklab"))return;loadLocal();loadDeckLabFromCloud();
   $d("dlSearch").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchCards(e.target.value),400);});
   $d("dlDeckName").addEventListener("input",persist);
   document.querySelectorAll("[data-dl-section]").forEach(b=>b.addEventListener("click",()=>{activeSection=b.dataset.dlSection;renderDeck();}));
-  $d("dlSaveBtn").onclick=()=>{if(!deck.length)return msg("Adicione cartas antes de salvar.","error");const name=$d("dlSaveName").value.trim()||$d("dlDeckName").value.trim()||"Meu Deck";saved.unshift({name,deck:JSON.parse(JSON.stringify(deck)),date:new Date().toISOString()});saved=saved.slice(0,30);$d("dlSaveName").value="";renderSaved();persist();msg("Versão salva neste navegador.","success");};
+  $d("dlSaveBtn").onclick=()=>{if(!deck.length)return msg("Adicione cartas antes de salvar.","error");const name=$d("dlSaveName").value.trim()||$d("dlDeckName").value.trim()||"Meu Deck";saved.unshift({name,deck:JSON.parse(JSON.stringify(deck)),date:new Date().toISOString()});saved=saved.slice(0,30);$d("dlSaveName").value="";renderSaved();persist();msg(session?"Versão salva e sincronizada com a sua conta.":"Versão salva neste navegador. Entre na sua conta para sincronizar com outros aparelhos.","success");};
   $d("dlAnalyzeBtn").onclick=analyze;
   $d("dlClearBtn").onclick=()=>{if(!confirm("Remover todas as cartas deste deck?"))return;deck=[];renderDeck();$d("dlAnalysis").innerHTML="";};
   $d("dlExportBtn").onclick=()=>{const lines=["#created by Duel Ranking","", "#main",...deck.filter(c=>c.section==="main").map(c=>c.id),"", "#extra",...deck.filter(c=>c.section==="extra").map(c=>c.id),"", "!side",...deck.filter(c=>c.section==="side").map(c=>c.id)];const blob=new Blob([lines.join("\n")],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=($d("dlDeckName").value.trim()||"deck").replace(/[^a-z0-9_-]/gi,"_")+".ydk";a.click();URL.revokeObjectURL(a.href);};
@@ -2776,16 +2945,37 @@ $("globalSearch")?.addEventListener("input",e=>{
 $("statsPlayerA")?.addEventListener("change",renderAdvancedStats);
 $("comparePlayersBtn")?.addEventListener("click",compareSelectedPlayers);
 if(!configured){msg("Modo de configuração: conecte as credenciais do Supabase para ativar o ranking online.","error")}
-if(configured)sb.auth.onAuthStateChange(()=>setTimeout(loadData,0));
+if(configured)sb.auth.onAuthStateChange(()=>setTimeout(()=>{loadData();window.dlSyncFromCloud&&window.dlSyncFromCloud();},0));
+renderPendingQueue();
 loadData();
 window.dlInit?.();
 
+// Registro do Service Worker + aviso de nova versão.
+// Quando uma versão nova do site é publicada, o worker novo é instalado em
+// segundo plano e o banner "Nova versão disponível" aparece; tocar em
+// "Atualizar agora" recarrega a página já com a versão nova (navegações são
+// network-first no sw.js, então não é preciso fechar e abrir o app).
+function showUpdateBanner(){const b=$("updateBanner");if(b)b.classList.remove("hidden");}
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
-      .then(() => console.log("Service Worker registrado com sucesso!"))
+      .then((reg) => {
+        console.log("Service Worker registrado com sucesso!");
+        const checkForUpdate=()=>{reg.update().catch(()=>{});};
+        reg.addEventListener("updatefound",()=>{
+          const nw=reg.installing;
+          if(!nw)return;
+          nw.addEventListener("statechange",()=>{
+            if(nw.state==="installed"&&navigator.serviceWorker.controller)showUpdateBanner();
+          });
+        });
+        document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
+        setInterval(checkForUpdate,60*60*1000);
+      })
       .catch((err) => console.log("Erro ao registrar Service Worker: ", err));
   });
+  $("updateNowBtn")?.addEventListener("click",()=>window.location.reload());
+  $("updateLaterBtn")?.addEventListener("click",()=>$("updateBanner")?.classList.add("hidden"));
 }
 </script>
 </body>

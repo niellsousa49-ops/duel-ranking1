@@ -1,5 +1,4 @@
-
-const CACHE_NAME = 'duel-ranking-v7';
+const CACHE_NAME = 'duel-ranking-v8';
 
 const urlsToCache = [
   './',
@@ -17,6 +16,8 @@ self.addEventListener('install', (event) => {
     })
   );
 
+  // Ativa imediatamente: a nova versão assume o controle sem esperar
+  // as abas antigas fecharem (o index.html mostra o aviso de atualização).
   self.skipWaiting();
 });
 
@@ -37,12 +38,62 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Permite que a página peça a ativação imediata de um worker esperando.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  const url = new URL(event.request.url);
+
+  // Só gerencia o cache dos arquivos do próprio site. Chamadas ao Supabase,
+  // ao YGOPRODeck e a fontes externas passam direto (sem cache), para nunca
+  // servir dado de API desatualizado.
+  if (url.origin !== self.location.origin) return;
+
+  // Navegações (index.html): network-first — busca a versão nova sempre que
+  // houver internet e só usa o cache quando estiver offline. É isso que faz
+  // o app atualizar sem precisar fechar e abrir.
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, copy);
+          });
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(event.request);
+          if (cached) return cached;
+          return caches.match('./index.html');
+        })
+    );
+    return;
+  }
+
+  // Demais arquivos do site (CSS/JS embutido, ícones, manifest):
+  // stale-while-revalidate — responde do cache na hora e atualiza em
+  // segundo plano, para a próxima abertura já estar com a versão nova.
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
+    caches.match(event.request).then((cached) => {
+      const network = fetch(event.request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, copy);
+            });
+          }
+          return response;
+        })
+        .catch(() => null);
+      return cached || network;
     })
   );
 });
